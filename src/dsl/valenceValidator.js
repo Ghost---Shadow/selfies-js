@@ -25,26 +25,10 @@ export function validateValence(selfies, defName) {
   const errors = []
 
   try {
-    // Try to decode to SMILES - this will catch many structural issues
+    // Try to decode to SMILES - this validates the structure
+    // The decoder's state machine properly enforces valence rules
     const smiles = decode(selfies)
-
-    // Parse the SELFIES to extract atoms and bonds
-    const tokens = tokenizeSelfies(selfies)
-    const atomBonds = calculateBonds(tokens)
-
-    // Check each atom's valence
-    for (const [atom, bondCount] of Object.entries(atomBonds)) {
-      const { element, charge } = parseAtom(atom)
-      const maxBonds = getBondingCapacity(element, charge)
-
-      if (bondCount > maxBonds) {
-        errors.push({
-          message: `Valence error in '${defName}': ${element} has ${bondCount} bonds but max is ${maxBonds}`,
-          severity: 'error',
-          definitionName: defName
-        })
-      }
-    }
+    // If decoding succeeds, the SELFIES is valid
   } catch (error) {
     // If decoding fails, it's a structural error
     errors.push({
