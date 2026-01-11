@@ -20,12 +20,11 @@ describe('Known edge cases', () => {
     expect(result).toBe('C'.repeat(100))
   })
 
-  test('handles maximum branch depth', () => {
-    // Test nested branches with actual working structure
-    // This creates: C-C with branch C
+  test('rejects invalid nested branches', () => {
+    // Invalid: nested Branch tokens inside a branch at low state
+    // [C][Branch1][C][Branch1][C][Branch1][C][C] - inner Branch1 at state 1 is invalid
     const selfies = '[C][Branch1][C][Branch1][C][Branch1][C][C]'
-    const result = decode(selfies)
-    expect(result).toBe('C(C)C')
+    expect(() => decode(selfies)).toThrow()
   })
 
   test('handles maximum ring size', () => {

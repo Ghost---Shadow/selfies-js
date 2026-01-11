@@ -418,75 +418,78 @@ export function deriveBranch(tokens, startIndex, maxDerive, initState, rootAtom,
     // Handle Ring tokens inside branch
     if (content.includes('Ring') || content.includes('ng')) {
       const ringInfo = processRingSymbol(token)
-      if (ringInfo && state > 0) {
-        const { order: requestedOrder, L } = ringInfo
-        const [bondOrder, nextState] = nextRingState(requestedOrder, state)
-
-        consumed++
-        derived++ // Ring counts toward derive limit
-
-        if (consumed >= tokens.length - startIndex) {
-          state = nextState
-          break
-        }
-
-        const Q = readIndexFromTokens(tokens, startIndex + consumed, L)
-        consumed += Q.consumed
-        derived += Q.consumed // Q index tokens also count
-
-        const targetIndex = Math.max(0, prevAtomIndex - (Q.value + 1))
-        if (targetIndex !== prevAtomIndex) {
-          handleRingClosure(targetIndex, prevAtomIndex, bondOrder, bonds, rings)
-        }
-
-        state = nextState
-        continue
+      if (!ringInfo) {
+        throw new Error(`Invalid ring token in branch: ${token}`)
       }
+      if (state === 0) {
+        throw new Error(`Ring ${token} at invalid state 0 inside branch`)
+      }
+
+      const { order: requestedOrder, L } = ringInfo
+      const [bondOrder, nextState] = nextRingState(requestedOrder, state)
+
       consumed++
-      derived++
+      derived++ // Ring counts toward derive limit
+
+      if (consumed >= tokens.length - startIndex) {
+        state = nextState
+        break
+      }
+
+      const Q = readIndexFromTokens(tokens, startIndex + consumed, L)
+      consumed += Q.consumed
+      derived += Q.consumed // Q index tokens also count
+
+      const targetIndex = Math.max(0, prevAtomIndex - (Q.value + 1))
+      if (targetIndex !== prevAtomIndex) {
+        handleRingClosure(targetIndex, prevAtomIndex, bondOrder, bonds, rings)
+      }
+
+      state = nextState
       continue
     }
 
     // Handle nested Branch tokens - recursively process them
     if (content.includes('Branch') || content.includes('ch')) {
       const branchInfo = processBranchSymbol(token)
-      if (branchInfo && state > 1) {
-        const { order: branchOrder, L } = branchInfo
-        const [branchInitState, nextState] = nextBranchState(branchOrder, state)
-
-        consumed++
-        derived++ // Branch counts toward derive limit
-
-        if (consumed >= tokens.length - startIndex) {
-          state = nextState
-          break
-        }
-
-        // Read Q index
-        const Q = readIndexFromTokens(tokens, startIndex + consumed, L)
-        consumed += Q.consumed
-        derived += Q.consumed // Q index tokens count
-
-        // Recursively derive nested branch
-        const nestedResult = deriveBranch(
-          tokens,
-          startIndex + consumed,
-          Q.value + 1,
-          branchInitState,
-          prevAtomIndex,
-          atoms,
-          bonds,
-          rings
-        )
-        consumed += nestedResult.consumed
-        derived += nestedResult.derived
-
-        state = nextState
-        continue
+      if (!branchInfo) {
+        throw new Error(`Invalid branch token in branch: ${token}`)
       }
-      // Skip invalid branches
+      if (state <= 1) {
+        throw new Error(`Branch ${token} at invalid state ${state} inside branch`)
+      }
+
+      const { order: branchOrder, L } = branchInfo
+      const [branchInitState, nextState] = nextBranchState(branchOrder, state)
+
       consumed++
-      derived++
+      derived++ // Branch counts toward derive limit
+
+      if (consumed >= tokens.length - startIndex) {
+        state = nextState
+        break
+      }
+
+      // Read Q index
+      const Q = readIndexFromTokens(tokens, startIndex + consumed, L)
+      consumed += Q.consumed
+      derived += Q.consumed // Q index tokens count
+
+      // Recursively derive nested branch
+      const nestedResult = deriveBranch(
+        tokens,
+        startIndex + consumed,
+        Q.value + 1,
+        branchInitState,
+        prevAtomIndex,
+        atoms,
+        bonds,
+        rings
+      )
+      consumed += nestedResult.consumed
+      derived += nestedResult.derived
+
+      state = nextState
       continue
     }
 
