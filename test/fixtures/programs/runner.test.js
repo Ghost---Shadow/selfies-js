@@ -3,44 +3,44 @@
  * Tests that each .selfies file either compiles successfully or produces expected errors
  */
 
-import { describe, test, expect } from 'bun:test'
-import { readFileSync, readdirSync } from 'fs'
-import { join, dirname } from 'path'
-import { fileURLToPath } from 'url'
-import { parse } from '../../../src/dsl/parser.js'
-import { resolve, resolveAll } from '../../../src/dsl/resolver.js'
-import { detectCycles, findUnused } from '../../../src/dsl/analyzer.js'
-import { loadFile } from '../../../src/dsl/importer.js'
+import { describe, test, expect } from 'bun:test';
+import { readFileSync, readdirSync } from 'fs';
+import { join, dirname } from 'path';
+import { fileURLToPath } from 'url';
+import { parse } from '../../../src/dsl/parser.js';
+import { resolve, resolveAll } from '../../../src/dsl/resolver.js';
+import { detectCycles, findUnused } from '../../../src/dsl/analyzer.js';
+import { loadFile } from '../../../src/dsl/importer.js';
 
-const __dirname = dirname(fileURLToPath(import.meta.url))
-const PROGRAMS_DIR = __dirname
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const PROGRAMS_DIR = __dirname;
 
 function readProgram(filename) {
-  const path = join(PROGRAMS_DIR, filename)
-  return readFileSync(path, 'utf-8')
+  const path = join(PROGRAMS_DIR, filename);
+  return readFileSync(path, 'utf-8');
 }
 
 describe('Fixture Programs', () => {
   describe('simple.selfies', () => {
     test('should parse without errors', () => {
-      const source = readProgram('simple.selfies')
-      const program = parse(source)
+      const source = readProgram('simple.selfies');
+      const program = parse(source);
 
-      expect(program.errors).toEqual([])
-      expect(program.definitions.size).toBeGreaterThan(0)
-    })
+      expect(program.errors).toEqual([]);
+      expect(program.definitions.size).toBeGreaterThan(0);
+    });
 
     test('should resolve all definitions', () => {
-      const source = readProgram('simple.selfies')
-      const program = parse(source)
-      const resolved = resolveAll(program)
+      const source = readProgram('simple.selfies');
+      const program = parse(source);
+      const resolved = resolveAll(program);
 
-      expect(resolved.size).toBe(program.definitions.size)
-    })
+      expect(resolved.size).toBe(program.definitions.size);
+    });
 
     test('should produce expected SELFIES', () => {
-      const source = readProgram('simple.selfies')
-      const program = parse(source)
+      const source = readProgram('simple.selfies');
+      const program = parse(source);
 
       const expectedSelfies = {
         methyl: '[C]',
@@ -55,16 +55,16 @@ describe('Fixture Programs', () => {
         ethanol: '[C][C][O]',
         propanol: '[C][C][C][O]',
         acetone: '[C][C][=Branch1][C][=O][C]',
-      }
+      };
 
       for (const [name, expected] of Object.entries(expectedSelfies)) {
-        expect(resolve(program, name)).toBe(expected)
+        expect(resolve(program, name)).toBe(expected);
       }
-    })
+    });
 
     test('should produce expected SMILES', () => {
-      const source = readProgram('simple.selfies')
-      const program = parse(source)
+      const source = readProgram('simple.selfies');
+      const program = parse(source);
 
       const expectedSmiles = {
         methyl: 'C',
@@ -79,60 +79,60 @@ describe('Fixture Programs', () => {
         ethanol: 'CCO',
         propanol: 'CCCO',
         acetone: 'CC(=O)C',
-      }
+      };
 
       for (const [name, expected] of Object.entries(expectedSmiles)) {
-        expect(resolve(program, name, { decode: true })).toBe(expected)
+        expect(resolve(program, name, { decode: true })).toBe(expected);
       }
-    })
-  })
+    });
+  });
 
   describe('cycle.selfies', () => {
     test('should parse without syntax errors', () => {
-      const source = readProgram('cycle.selfies')
-      const program = parse(source)
+      const source = readProgram('cycle.selfies');
+      const program = parse(source);
 
-      expect(program.errors).toEqual([])
-    })
+      expect(program.errors).toEqual([]);
+    });
 
     test('should detect circular dependencies', () => {
-      const source = readProgram('cycle.selfies')
-      const program = parse(source)
-      const cycles = detectCycles(program)
+      const source = readProgram('cycle.selfies');
+      const program = parse(source);
+      const cycles = detectCycles(program);
 
-      expect(cycles.length).toBeGreaterThan(0)
-      expect(cycles.some(c => c.message.includes('Circular dependency'))).toBe(true)
-    })
+      expect(cycles.length).toBeGreaterThan(0);
+      expect(cycles.some((c) => c.message.includes('Circular dependency'))).toBe(true);
+    });
 
     test('should throw when resolving cyclic definitions', () => {
-      const source = readProgram('cycle.selfies')
-      const program = parse(source)
+      const source = readProgram('cycle.selfies');
+      const program = parse(source);
 
-      expect(() => resolve(program, 'a')).toThrow(/Circular dependency/)
-      expect(() => resolve(program, 'recursive')).toThrow(/Circular dependency/)
-      expect(() => resolve(program, 'x')).toThrow(/Circular dependency/)
-    })
+      expect(() => resolve(program, 'a')).toThrow(/Circular dependency/);
+      expect(() => resolve(program, 'recursive')).toThrow(/Circular dependency/);
+      expect(() => resolve(program, 'x')).toThrow(/Circular dependency/);
+    });
 
     test('should resolve non-cyclic definitions', () => {
-      const source = readProgram('cycle.selfies')
-      const program = parse(source)
+      const source = readProgram('cycle.selfies');
+      const program = parse(source);
 
-      expect(resolve(program, 'valid')).toBe('[C][C][O]')
-    })
-  })
+      expect(resolve(program, 'valid')).toBe('[C][C][O]');
+    });
+  });
 
   describe('amino-acids.selfies', () => {
     test('should compile successfully', () => {
-      const source = readProgram('amino-acids.selfies')
-      const program = parse(source)
+      const source = readProgram('amino-acids.selfies');
+      const program = parse(source);
 
-      expect(program.errors).toEqual([])
-      expect(detectCycles(program)).toEqual([])
-    })
+      expect(program.errors).toEqual([]);
+      expect(detectCycles(program)).toEqual([]);
+    });
 
     test('should produce expected SELFIES', () => {
-      const source = readProgram('amino-acids.selfies')
-      const program = parse(source)
+      const source = readProgram('amino-acids.selfies');
+      const program = parse(source);
 
       const expectedSelfies = {
         amino: '[N]',
@@ -140,16 +140,16 @@ describe('Fixture Programs', () => {
         methyl: '[C]',
         glycine: '[N][C][C][=Branch1][C][=O][O]',
         alanine: '[N][C][Branch1][C][C][C][=Branch1][C][=O][O]',
-      }
+      };
 
       for (const [name, expected] of Object.entries(expectedSelfies)) {
-        expect(resolve(program, name)).toBe(expected)
+        expect(resolve(program, name)).toBe(expected);
       }
-    })
+    });
 
     test('should produce expected SMILES', () => {
-      const source = readProgram('amino-acids.selfies')
-      const program = parse(source)
+      const source = readProgram('amino-acids.selfies');
+      const program = parse(source);
 
       const expectedSmiles = {
         amino: 'N',
@@ -157,25 +157,25 @@ describe('Fixture Programs', () => {
         methyl: 'C',
         glycine: 'NCC(=O)O',
         alanine: 'NC(C)C(=O)O',
-      }
+      };
 
       for (const [name, expected] of Object.entries(expectedSmiles)) {
-        expect(resolve(program, name, { decode: true })).toBe(expected)
+        expect(resolve(program, name, { decode: true })).toBe(expected);
       }
-    })
-  })
+    });
+  });
 
   describe('complex-molecules.selfies', () => {
     test('should compile successfully', () => {
-      const source = readProgram('complex-molecules.selfies')
-      const program = parse(source)
+      const source = readProgram('complex-molecules.selfies');
+      const program = parse(source);
 
-      expect(program.errors).toEqual([])
-    })
+      expect(program.errors).toEqual([]);
+    });
 
     test('should produce expected SELFIES', () => {
-      const source = readProgram('complex-molecules.selfies')
-      const program = parse(source)
+      const source = readProgram('complex-molecules.selfies');
+      const program = parse(source);
 
       const expectedSelfies = {
         methyl: '[C]',
@@ -186,16 +186,16 @@ describe('Fixture Programs', () => {
         cyclopropane: '[C][C][C][Ring1][Branch1]',
         cyclobutane: '[C][C][C][C][Ring1][Branch1]',
         cyclohexane: '[C][C][C][C][C][C][Ring1][Branch2]',
-      }
+      };
 
       for (const [name, expected] of Object.entries(expectedSelfies)) {
-        expect(resolve(program, name)).toBe(expected)
+        expect(resolve(program, name)).toBe(expected);
       }
-    })
+    });
 
     test('should produce expected SMILES', () => {
-      const source = readProgram('complex-molecules.selfies')
-      const program = parse(source)
+      const source = readProgram('complex-molecules.selfies');
+      const program = parse(source);
 
       const expectedSmiles = {
         methyl: 'C',
@@ -211,85 +211,85 @@ describe('Fixture Programs', () => {
         cyclobutane: 'C1CCC1',
         cyclopentane: 'C1CCCC1',
         cyclohexane: 'C1CCCCC1',
-      }
+      };
 
       for (const [name, expected] of Object.entries(expectedSmiles)) {
-        expect(resolve(program, name, { decode: true })).toBe(expected)
+        expect(resolve(program, name, { decode: true })).toBe(expected);
       }
-    })
-  })
+    });
+  });
 
   describe('syntax-errors.selfies', () => {
     test('should detect syntax errors', () => {
-      const source = readProgram('syntax-errors.selfies')
+      const source = readProgram('syntax-errors.selfies');
 
-      let program
-      let lexerError = false
+      let program;
+      let lexerError = false;
 
       try {
-        program = parse(source)
+        program = parse(source);
       } catch (error) {
-        lexerError = true
-        expect(error.message).toMatch(/Unclosed bracket|Unexpected character/)
+        lexerError = true;
+        expect(error.message).toMatch(/Unclosed bracket|Unexpected character/);
       }
 
       if (!lexerError) {
-        expect(program.errors.length).toBeGreaterThan(0)
+        expect(program.errors.length).toBeGreaterThan(0);
       }
-    })
+    });
 
     test('should report multiple errors', () => {
-      const source = readProgram('syntax-errors.selfies')
+      const source = readProgram('syntax-errors.selfies');
 
       try {
-        const program = parse(source)
-        const errorMessages = program.errors.map(e => e.message)
+        const program = parse(source);
+        const errorMessages = program.errors.map((e) => e.message);
 
-        const hasDuplicateError = errorMessages.some(m => m.includes('Duplicate'))
-        const hasMissingEqualsError = errorMessages.some(m => m.includes('='))
-        const hasMissingTokensError = errorMessages.some(m => m.includes('at least one token'))
+        const hasDuplicateError = errorMessages.some((m) => m.includes('Duplicate'));
+        const hasMissingEqualsError = errorMessages.some((m) => m.includes('='));
+        const hasMissingTokensError = errorMessages.some((m) => m.includes('at least one token'));
 
-        expect(hasDuplicateError || hasMissingEqualsError || hasMissingTokensError).toBe(true)
+        expect(hasDuplicateError || hasMissingEqualsError || hasMissingTokensError).toBe(true);
       } catch (error) {
-        expect(error.message).toBeDefined()
+        expect(error.message).toBeDefined();
       }
-    })
+    });
 
     test('should still parse some valid definitions', () => {
-      const source = readProgram('syntax-errors.selfies')
+      const source = readProgram('syntax-errors.selfies');
 
       try {
-        const program = parse(source)
-        expect(program.definitions.has('methyl')).toBe(true)
-        expect(program.definitions.has('valid')).toBe(true)
+        const program = parse(source);
+        expect(program.definitions.has('methyl')).toBe(true);
+        expect(program.definitions.has('valid')).toBe(true);
       } catch (error) {
         // Lexer error prevents parsing
       }
-    })
-  })
+    });
+  });
 
   describe('empty.selfies', () => {
     test('should parse successfully with no definitions', () => {
-      const source = readProgram('empty.selfies')
-      const program = parse(source)
+      const source = readProgram('empty.selfies');
+      const program = parse(source);
 
-      expect(program.definitions.size).toBe(0)
-      expect(program.errors).toEqual([])
-    })
-  })
+      expect(program.definitions.size).toBe(0);
+      expect(program.errors).toEqual([]);
+    });
+  });
 
   describe('pharmaceutical.selfies', () => {
     test('should compile successfully', () => {
-      const source = readProgram('pharmaceutical.selfies')
-      const program = parse(source)
+      const source = readProgram('pharmaceutical.selfies');
+      const program = parse(source);
 
-      expect(program.errors).toEqual([])
-      expect(program.definitions.size).toBeGreaterThan(15)
-    })
+      expect(program.errors).toEqual([]);
+      expect(program.definitions.size).toBeGreaterThan(15);
+    });
 
     test('should produce expected SELFIES', () => {
-      const source = readProgram('pharmaceutical.selfies')
-      const program = parse(source)
+      const source = readProgram('pharmaceutical.selfies');
+      const program = parse(source);
 
       const expectedSelfies = {
         phenyl: '[C][=C][C][=C][C][=C][Ring1][=Branch1]',
@@ -300,16 +300,16 @@ describe('Fixture Programs', () => {
         phenol: '[C][=C][C][=C][C][=C][Ring1][=Branch1][O]',
         aniline: '[C][=C][C][=C][C][=C][Ring1][=Branch1][N]',
         benzamide: '[C][=C][C][=C][C][=C][Ring1][=Branch1][C][=Branch1][C][=O][N]',
-      }
+      };
 
       for (const [name, expected] of Object.entries(expectedSelfies)) {
-        expect(resolve(program, name)).toBe(expected)
+        expect(resolve(program, name)).toBe(expected);
       }
-    })
+    });
 
     test('should produce expected SMILES', () => {
-      const source = readProgram('pharmaceutical.selfies')
-      const program = parse(source)
+      const source = readProgram('pharmaceutical.selfies');
+      const program = parse(source);
 
       const expectedSmiles = {
         phenyl: 'C1=CC=CC=C1',
@@ -331,25 +331,25 @@ describe('Fixture Programs', () => {
         benzamide: 'C1=CC=CC=C1C(=O)N',
         salicylic_acid: 'C1=CC=CC=C1OC(=O)O',
         acetyl_group: 'C(=O)C',
-      }
+      };
 
       for (const [name, expected] of Object.entries(expectedSmiles)) {
-        expect(resolve(program, name, { decode: true })).toBe(expected)
+        expect(resolve(program, name, { decode: true })).toBe(expected);
       }
-    })
-  })
+    });
+  });
 
   describe('polymers.selfies', () => {
     test('should compile successfully', () => {
-      const source = readProgram('polymers.selfies')
-      const program = parse(source)
+      const source = readProgram('polymers.selfies');
+      const program = parse(source);
 
-      expect(program.errors).toEqual([])
-    })
+      expect(program.errors).toEqual([]);
+    });
 
     test('should produce expected SELFIES', () => {
-      const source = readProgram('polymers.selfies')
-      const program = parse(source)
+      const source = readProgram('polymers.selfies');
+      const program = parse(source);
 
       const expectedSelfies = {
         phenyl: '[C][=C][C][=C][C][=C][Ring1][=Branch1]',
@@ -360,16 +360,16 @@ describe('Fixture Programs', () => {
         PE_unit: '[C][C]',
         PP_unit: '[C][C][Branch1][C][C]',
         PVC_unit: '[C][C][Branch1][C][Cl]',
-      }
+      };
 
       for (const [name, expected] of Object.entries(expectedSelfies)) {
-        expect(resolve(program, name)).toBe(expected)
+        expect(resolve(program, name)).toBe(expected);
       }
-    })
+    });
 
     test('should produce expected SMILES', () => {
-      const source = readProgram('polymers.selfies')
-      const program = parse(source)
+      const source = readProgram('polymers.selfies');
+      const program = parse(source);
 
       const expectedSmiles = {
         phenyl: 'C1=CC=CC=C1',
@@ -383,66 +383,66 @@ describe('Fixture Programs', () => {
         PS_unit: 'CC(C1)=CC=CC=C1',
         PVC_unit: 'CCCl',
         PMMA_unit: 'CC(C)=O',
-      }
+      };
 
       for (const [name, expected] of Object.entries(expectedSmiles)) {
-        expect(resolve(program, name, { decode: true })).toBe(expected)
+        expect(resolve(program, name, { decode: true })).toBe(expected);
       }
-    })
-  })
+    });
+  });
 
   describe('undefined-refs.selfies', () => {
     test('should parse without syntax errors', () => {
-      const source = readProgram('undefined-refs.selfies')
-      const program = parse(source)
+      const source = readProgram('undefined-refs.selfies');
+      const program = parse(source);
 
-      expect(program.errors).toEqual([])
-    })
+      expect(program.errors).toEqual([]);
+    });
 
     test('should produce expected SMILES for valid definitions', () => {
-      const source = readProgram('undefined-refs.selfies')
-      const program = parse(source)
+      const source = readProgram('undefined-refs.selfies');
+      const program = parse(source);
 
       const expectedSmiles = {
         methyl: 'C',
         ethyl: 'CC',
-      }
+      };
 
       for (const [name, expected] of Object.entries(expectedSmiles)) {
-        expect(resolve(program, name, { decode: true })).toBe(expected)
+        expect(resolve(program, name, { decode: true })).toBe(expected);
       }
-    })
+    });
 
     test('should treat undefined references as primitives', () => {
-      const source = readProgram('undefined-refs.selfies')
-      const program = parse(source)
+      const source = readProgram('undefined-refs.selfies');
+      const program = parse(source);
 
       // Undefined names are treated as primitive SELFIES tokens (could be valid)
       // Skip valence validation since these contain undefined tokens
-      const result1 = resolve(program, 'compound1', { validateValence: false })
-      expect(result1).toContain('[undefined_group]')
+      const result1 = resolve(program, 'compound1', { validateValence: false });
+      expect(result1).toContain('[undefined_group]');
 
-      const result2 = resolve(program, 'compound2', { validateValence: false })
-      expect(result2).toContain('[mystery]')
+      const result2 = resolve(program, 'compound2', { validateValence: false });
+      expect(result2).toContain('[mystery]');
 
-      const result3 = resolve(program, 'compound3', { validateValence: false })
-      expect(result3).toContain('[unknown1]')
-    })
-  })
+      const result3 = resolve(program, 'compound3', { validateValence: false });
+      expect(result3).toContain('[unknown1]');
+    });
+  });
 
   describe('Program metadata', () => {
     test('all programs should be readable', () => {
-      const files = readdirSync(PROGRAMS_DIR).filter(f => f.endsWith('.selfies'))
+      const files = readdirSync(PROGRAMS_DIR).filter((f) => f.endsWith('.selfies'));
 
-      expect(files.length).toBeGreaterThan(5)
+      expect(files.length).toBeGreaterThan(5);
 
-      files.forEach(file => {
-        const source = readProgram(file)
-        expect(source).toBeDefined()
-        expect(typeof source).toBe('string')
-      })
-    })
-  })
+      files.forEach((file) => {
+        const source = readProgram(file);
+        expect(source).toBeDefined();
+        expect(typeof source).toBe('string');
+      });
+    });
+  });
 
   // Automatically test all fixture files that should compile without errors
   describe('All valid fixtures should parse', () => {
@@ -456,94 +456,94 @@ describe('Fixture Programs', () => {
       'test-edge-cases.selfies',
       'wide-composition.selfies',
       'comments-whitespace.selfies',
-    ]
+    ];
 
-    simpleFixtures.forEach(filename => {
+    simpleFixtures.forEach((filename) => {
       test(`${filename} should parse without errors`, () => {
-        const source = readProgram(filename)
-        const program = parse(source)
-        expect(program.errors).toEqual([])
-      })
+        const source = readProgram(filename);
+        const program = parse(source);
+        expect(program.errors).toEqual([]);
+      });
 
       test(`${filename} should have no cycles`, () => {
-        const source = readProgram(filename)
-        const program = parse(source)
-        const cycles = detectCycles(program)
-        expect(cycles).toEqual([])
-      })
+        const source = readProgram(filename);
+        const program = parse(source);
+        const cycles = detectCycles(program);
+        expect(cycles).toEqual([]);
+      });
 
       test(`${filename} should resolve all definitions`, () => {
-        const source = readProgram(filename)
-        const program = parse(source)
-        const resolved = resolveAll(program)
-        expect(resolved.size).toBe(program.definitions.size)
-      })
+        const source = readProgram(filename);
+        const program = parse(source);
+        const resolved = resolveAll(program);
+        expect(resolved.size).toBe(program.definitions.size);
+      });
 
       test(`${filename} should decode all definitions to SMILES`, () => {
-        const source = readProgram(filename)
-        const program = parse(source)
+        const source = readProgram(filename);
+        const program = parse(source);
         // Definitions that are just control tokens (like ring closers) may produce empty SMILES
-        const controlTokenOnlyDefs = ['ring_closer', 'branch_unit']
+        const controlTokenOnlyDefs = ['ring_closer', 'branch_unit'];
         for (const name of program.definitions.keys()) {
           // Each definition should decode to a valid SMILES string
-          const smiles = resolve(program, name, { decode: true })
-          expect(typeof smiles).toBe('string')
+          const smiles = resolve(program, name, { decode: true });
+          expect(typeof smiles).toBe('string');
           if (!controlTokenOnlyDefs.includes(name)) {
-            expect(smiles.length).toBeGreaterThan(0)
+            expect(smiles.length).toBeGreaterThan(0);
           }
         }
-      })
-    })
+      });
+    });
 
     // Fixtures with imports - use loadFile()
     const importFixtures = [
       'pharma-candidates.selfies',
       'real-drugs.selfies',
-    ]
+    ];
 
-    importFixtures.forEach(filename => {
+    importFixtures.forEach((filename) => {
       test(`${filename} should load with imports without errors`, () => {
-        const filepath = join(PROGRAMS_DIR, filename)
-        const program = loadFile(filepath)
-        expect(program.errors).toEqual([])
-      })
+        const filepath = join(PROGRAMS_DIR, filename);
+        const program = loadFile(filepath);
+        expect(program.errors).toEqual([]);
+      });
 
       test(`${filename} should have no cycles`, () => {
-        const filepath = join(PROGRAMS_DIR, filename)
-        const program = loadFile(filepath)
-        const cycles = detectCycles(program)
-        expect(cycles).toEqual([])
-      })
+        const filepath = join(PROGRAMS_DIR, filename);
+        const program = loadFile(filepath);
+        const cycles = detectCycles(program);
+        expect(cycles).toEqual([]);
+      });
 
       test(`${filename} should resolve all definitions`, () => {
-        const filepath = join(PROGRAMS_DIR, filename)
-        const program = loadFile(filepath)
-        const resolved = resolveAll(program)
+        const filepath = join(PROGRAMS_DIR, filename);
+        const program = loadFile(filepath);
+        const resolved = resolveAll(program);
         // resolved.size should match definitions.size, but may differ slightly
         // if there are definition shadowing from imports
-        expect(resolved.size).toBeGreaterThan(0)
-        expect(resolved.size).toBeGreaterThanOrEqual(program.definitions.size - 5)
-      })
+        expect(resolved.size).toBeGreaterThan(0);
+        expect(resolved.size).toBeGreaterThanOrEqual(program.definitions.size - 5);
+      });
 
       test(`${filename} should decode all definitions to SMILES`, () => {
-        const filepath = join(PROGRAMS_DIR, filename)
-        const program = loadFile(filepath)
+        const filepath = join(PROGRAMS_DIR, filename);
+        const program = loadFile(filepath);
         for (const name of program.definitions.keys()) {
           // Each definition should decode to a valid SMILES string
           // Skip valence validation for compositional fragments that may have unusual bonding
-          const smiles = resolve(program, name, { decode: true, validateValence: false })
-          expect(typeof smiles).toBe('string')
-          expect(smiles.length).toBeGreaterThan(0)
+          const smiles = resolve(program, name, { decode: true, validateValence: false });
+          expect(typeof smiles).toBe('string');
+          expect(smiles.length).toBeGreaterThan(0);
         }
-      })
-    })
-  })
+      });
+    });
+  });
 
   // Verification for pharma-core.selfies
   describe('pharma-core.selfies verification', () => {
     test('should produce expected SELFIES', () => {
-      const source = readProgram('pharma-core.selfies')
-      const program = parse(source)
+      const source = readProgram('pharma-core.selfies');
+      const program = parse(source);
 
       const expectedSelfies = {
         methyl: '[C]',
@@ -571,16 +571,16 @@ describe('Fixture Programs', () => {
         thioether: '[S]',
         methylene: '[C]',
         ethylene: '[C][C]',
-      }
+      };
 
       for (const [name, expected] of Object.entries(expectedSelfies)) {
-        expect(resolve(program, name)).toBe(expected)
+        expect(resolve(program, name)).toBe(expected);
       }
-    })
+    });
 
     test('should produce expected SMILES', () => {
-      const source = readProgram('pharma-core.selfies')
-      const program = parse(source)
+      const source = readProgram('pharma-core.selfies');
+      const program = parse(source);
 
       const expectedSmiles = {
         methyl: 'C',
@@ -610,19 +610,19 @@ describe('Fixture Programs', () => {
         thioether: 'S',
         methylene: 'C',
         ethylene: 'CC',
-      }
+      };
 
       for (const [name, expected] of Object.entries(expectedSmiles)) {
-        expect(resolve(program, name, { decode: true })).toBe(expected)
+        expect(resolve(program, name, { decode: true })).toBe(expected);
       }
-    })
-  })
+    });
+  });
 
   // Verification for pharma-candidates.selfies (with imports)
   describe('pharma-candidates.selfies verification', () => {
     test('should produce expected SELFIES', () => {
-      const filepath = join(PROGRAMS_DIR, 'pharma-candidates.selfies')
-      const program = loadFile(filepath)
+      const filepath = join(PROGRAMS_DIR, 'pharma-candidates.selfies');
+      const program = loadFile(filepath);
 
       const expectedSelfies = {
         methanol: '[C][O]',
@@ -634,16 +634,16 @@ describe('Fixture Programs', () => {
         phenol: '[C][=C][C][=C][C][=C][Ring1][=Branch1][O]',
         aniline: '[C][=C][C][=C][C][=C][Ring1][=Branch1][N]',
         benzyl_alcohol: '[C][=C][C][=C][C][=C][Ring1][=Branch1][C][O]',
-      }
+      };
 
       for (const [name, expected] of Object.entries(expectedSelfies)) {
-        expect(resolve(program, name)).toBe(expected)
+        expect(resolve(program, name)).toBe(expected);
       }
-    })
+    });
 
     test('should produce expected SMILES', () => {
-      const filepath = join(PROGRAMS_DIR, 'pharma-candidates.selfies')
-      const program = loadFile(filepath)
+      const filepath = join(PROGRAMS_DIR, 'pharma-candidates.selfies');
+      const program = loadFile(filepath);
 
       const expectedSmiles = {
         methanol: 'CO',
@@ -657,34 +657,34 @@ describe('Fixture Programs', () => {
         biphenyl: 'C1=CC=CC=C1C2=CC=CC=C2',
         phenethylamine: 'C1=CC=CC=C1CCN',
         benzyl_alcohol: 'C1=CC=CC=C1CO',
-      }
+      };
 
       for (const [name, expected] of Object.entries(expectedSmiles)) {
-        expect(resolve(program, name, { decode: true })).toBe(expected)
+        expect(resolve(program, name, { decode: true })).toBe(expected);
       }
-    })
-  })
+    });
+  });
 
   // Test files that intentionally have circular dependencies
   describe('circular-deps.selfies', () => {
     test('should parse without syntax errors', () => {
-      const source = readProgram('circular-deps.selfies')
-      const program = parse(source)
-      expect(program.errors).toEqual([])
-    })
+      const source = readProgram('circular-deps.selfies');
+      const program = parse(source);
+      expect(program.errors).toEqual([]);
+    });
 
     test('should detect all circular dependencies', () => {
-      const source = readProgram('circular-deps.selfies')
-      const program = parse(source)
-      const cycles = detectCycles(program)
-      expect(cycles.length).toBeGreaterThan(0)
-    })
+      const source = readProgram('circular-deps.selfies');
+      const program = parse(source);
+      const cycles = detectCycles(program);
+      expect(cycles.length).toBeGreaterThan(0);
+    });
 
     test('valid definitions should still resolve', () => {
-      const source = readProgram('circular-deps.selfies')
-      const program = parse(source)
-      expect(resolve(program, 'valid_base')).toBe('[C]')
-      expect(resolve(program, 'valid_composed')).toBe('[C][O]')
-    })
-  })
-})
+      const source = readProgram('circular-deps.selfies');
+      const program = parse(source);
+      expect(resolve(program, 'valid_base')).toBe('[C]');
+      expect(resolve(program, 'valid_composed')).toBe('[C][O]');
+    });
+  });
+});

@@ -15,49 +15,49 @@
  */
 export function tokenize(selfies) {
   if (selfies === '') {
-    return []
+    return [];
   }
 
-  const tokens = []
-  let current = ''
-  let inToken = false
+  const tokens = [];
+  let current = '';
+  let inToken = false;
 
   for (let i = 0; i < selfies.length; i++) {
-    const char = selfies[i]
+    const char = selfies[i];
 
     if (char === '[') {
       if (inToken) {
-        throw new Error(`Unclosed bracket at position ${i}`)
+        throw new Error(`Unclosed bracket at position ${i}`);
       }
-      inToken = true
-      current = '['
+      inToken = true;
+      current = '[';
     } else if (char === ']') {
       if (!inToken) {
-        throw new Error(`Unexpected closing bracket at position ${i}`)
+        throw new Error(`Unexpected closing bracket at position ${i}`);
       }
-      current += ']'
+      current += ']';
 
       // Check for empty token
       if (current === '[]') {
-        throw new Error(`Empty token at position ${i - 1}`)
+        throw new Error(`Empty token at position ${i - 1}`);
       }
 
-      tokens.push(current)
-      current = ''
-      inToken = false
+      tokens.push(current);
+      current = '';
+      inToken = false;
     } else if (inToken) {
-      current += char
+      current += char;
     } else {
-      throw new Error(`Character '${char}' outside of token at position ${i}`)
+      throw new Error(`Character '${char}' outside of token at position ${i}`);
     }
   }
 
   // Check for unclosed bracket at end
   if (inToken) {
-    throw new Error(`Unclosed bracket at end of string`)
+    throw new Error('Unclosed bracket at end of string');
   }
 
-  return tokens
+  return tokens;
 }
 
 /**
@@ -69,7 +69,7 @@ export function tokenize(selfies) {
  *   join(['[C]', '[C]', '[O]']) // => '[C][C][O]'
  */
 export function join(tokens) {
-  return tokens.join('')
+  return tokens.join('');
 }
 
 /**
@@ -89,11 +89,11 @@ export function join(tokens) {
 export function lenSelfies(selfies) {
   // Count occurrences of '[' character
   // This equals the number of symbols and is faster than tokenizing
-  let count = 0
+  let count = 0;
   for (let i = 0; i < selfies.length; i++) {
     if (selfies[i] === '[') {
-      count++
+      count++;
     }
   }
-  return count
+  return count;
 }

@@ -5,8 +5,8 @@
  * C first, then H, then other elements alphabetically.
  */
 
-import { tokenize } from '../tokenizer.js'
-import { parse } from '../parser.js'
+import { tokenize } from '../tokenizer.js';
+import { parse } from '../parser.js';
 
 /**
  * Generates molecular formula from SELFIES string
@@ -25,10 +25,10 @@ import { parse } from '../parser.js'
  *   getFormula('[N][C][C][=O]') // => 'C2H5NO'
  */
 export function getFormula(selfies) {
-  const tokens = tokenize(selfies)
-  const ir = parse(tokens)
-  const counts = countAtoms(ir)
-  return formatHill(counts)
+  const tokens = tokenize(selfies);
+  const ir = parse(tokens);
+  const counts = countAtoms(ir);
+  return formatHill(counts);
 }
 
 /**
@@ -37,33 +37,33 @@ export function getFormula(selfies) {
  * @returns {Object} Map of element to count
  */
 function countAtoms(ir) {
-  const counts = {}
+  const counts = {};
 
   // Count explicit atoms
   for (const atom of ir.atoms) {
-    counts[atom.element] = (counts[atom.element] || 0) + 1
+    counts[atom.element] = (counts[atom.element] || 0) + 1;
   }
 
   // Calculate used valence from bonds
-  const usedValence = new Array(ir.atoms.length).fill(0)
+  const usedValence = new Array(ir.atoms.length).fill(0);
   for (const bond of ir.bonds) {
-    usedValence[bond.from] += bond.order
-    usedValence[bond.to] += bond.order
+    usedValence[bond.from] += bond.order;
+    usedValence[bond.to] += bond.order;
   }
 
   // Add implicit hydrogens
-  let totalH = 0
+  let totalH = 0;
   for (let i = 0; i < ir.atoms.length; i++) {
-    const atom = ir.atoms[i]
-    const implicitH = Math.max(0, atom.valence - usedValence[i])
-    totalH += implicitH
+    const atom = ir.atoms[i];
+    const implicitH = Math.max(0, atom.valence - usedValence[i]);
+    totalH += implicitH;
   }
 
   if (totalH > 0) {
-    counts['H'] = totalH
+    counts.H = totalH;
   }
 
-  return counts
+  return counts;
 }
 
 /**
@@ -76,28 +76,28 @@ function countAtoms(ir) {
  *   formatHill({ H: 2, O: 1 }) // => 'H2O'
  */
 function formatHill(counts) {
-  let formula = ''
+  let formula = '';
 
   // C first
-  if (counts['C']) {
-    formula += formatElement('C', counts['C'])
+  if (counts.C) {
+    formula += formatElement('C', counts.C);
   }
 
   // H second
-  if (counts['H']) {
-    formula += formatElement('H', counts['H'])
+  if (counts.H) {
+    formula += formatElement('H', counts.H);
   }
 
   // Other elements alphabetically
   const others = Object.keys(counts)
-    .filter(el => el !== 'C' && el !== 'H')
-    .sort()
+    .filter((el) => el !== 'C' && el !== 'H')
+    .sort();
 
   for (const element of others) {
-    formula += formatElement(element, counts[element])
+    formula += formatElement(element, counts[element]);
   }
 
-  return formula
+  return formula;
 }
 
 /**
@@ -107,5 +107,5 @@ function formatHill(counts) {
  * @returns {string} Formatted string (e.g., 'C2', 'O', 'H3')
  */
 function formatElement(element, count) {
-  return count === 1 ? element : element + count
+  return count === 1 ? element : element + count;
 }

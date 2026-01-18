@@ -5,8 +5,8 @@
  * Uses RDKit to verify that decoded molecules are chemically valid.
  */
 
-import { decode } from './decoder.js'
-import { initRDKit } from './renderers/svg.js'
+import { decode } from './decoder.js';
+import { initRDKit } from './renderers/svg.js';
 
 /**
  * Checks if a SELFIES string decodes to a chemically valid molecule
@@ -24,25 +24,25 @@ import { initRDKit } from './renderers/svg.js'
  */
 export async function isChemicallyValid(selfies) {
   try {
-    const RDKit = await initRDKit()
-    const smiles = decode(selfies)
+    const RDKit = await initRDKit();
+    const smiles = decode(selfies);
 
     // Empty SMILES is not valid
     if (!smiles || smiles.length === 0) {
-      return false
+      return false;
     }
 
-    const mol = RDKit.get_mol(smiles)
+    const mol = RDKit.get_mol(smiles);
 
     if (!mol) {
-      return false
+      return false;
     }
 
-    const valid = mol.is_valid()
-    mol.delete()
-    return valid
+    const valid = mol.is_valid();
+    mol.delete();
+    return valid;
   } catch (error) {
-    return false
+    return false;
   }
 }
 
@@ -60,26 +60,26 @@ export async function isChemicallyValid(selfies) {
  */
 export async function getCanonicalSmiles(selfies) {
   try {
-    const RDKit = await initRDKit()
-    const smiles = decode(selfies)
+    const RDKit = await initRDKit();
+    const smiles = decode(selfies);
 
     // Empty SMILES returns null
     if (!smiles || smiles.length === 0) {
-      return null
+      return null;
     }
 
-    const mol = RDKit.get_mol(smiles)
+    const mol = RDKit.get_mol(smiles);
 
     if (!mol || !mol.is_valid()) {
-      if (mol) mol.delete()
-      return null
+      if (mol) mol.delete();
+      return null;
     }
 
-    const canonical = mol.get_smiles()
-    mol.delete()
-    return canonical
+    const canonical = mol.get_smiles();
+    mol.delete();
+    return canonical;
   } catch (error) {
-    return null
+    return null;
   }
 }
 
@@ -98,30 +98,30 @@ export async function getCanonicalSmiles(selfies) {
  */
 export async function validateRoundtrip(originalSmiles, selfies) {
   try {
-    const RDKit = await initRDKit()
+    const RDKit = await initRDKit();
 
     // Get canonical form of original
-    const mol1 = RDKit.get_mol(originalSmiles)
+    const mol1 = RDKit.get_mol(originalSmiles);
     if (!mol1 || !mol1.is_valid()) {
-      if (mol1) mol1.delete()
-      return false
+      if (mol1) mol1.delete();
+      return false;
     }
-    const canonical1 = mol1.get_smiles()
-    mol1.delete()
+    const canonical1 = mol1.get_smiles();
+    mol1.delete();
 
     // Get canonical form of decoded SELFIES
-    const decoded = decode(selfies)
-    const mol2 = RDKit.get_mol(decoded)
+    const decoded = decode(selfies);
+    const mol2 = RDKit.get_mol(decoded);
     if (!mol2 || !mol2.is_valid()) {
-      if (mol2) mol2.delete()
-      return false
+      if (mol2) mol2.delete();
+      return false;
     }
-    const canonical2 = mol2.get_smiles()
-    mol2.delete()
+    const canonical2 = mol2.get_smiles();
+    mol2.delete();
 
-    return canonical1 === canonical2
+    return canonical1 === canonical2;
   } catch (error) {
-    return false
+    return false;
   }
 }
 
@@ -145,50 +145,49 @@ export async function getValidationDetails(selfies) {
     isValid: false,
     smiles: null,
     canonical: null,
-    error: null
-  }
+    error: null,
+  };
 
   try {
-    const RDKit = await initRDKit()
+    const RDKit = await initRDKit();
 
     // Try to decode
     try {
-      result.smiles = decode(selfies)
+      result.smiles = decode(selfies);
     } catch (error) {
-      result.error = `Decode error: ${error.message}`
-      return result
+      result.error = `Decode error: ${error.message}`;
+      return result;
     }
 
     // Empty SMILES means the SELFIES contained only invalid/unknown tokens
     if (!result.smiles || result.smiles.length === 0) {
-      result.error = 'Decoded to empty SMILES (invalid tokens in SELFIES)'
-      return result
+      result.error = 'Decoded to empty SMILES (invalid tokens in SELFIES)';
+      return result;
     }
 
     // Try to create molecule
-    const mol = RDKit.get_mol(result.smiles)
+    const mol = RDKit.get_mol(result.smiles);
     if (!mol) {
-      result.error = 'RDKit could not parse SMILES'
-      return result
+      result.error = 'RDKit could not parse SMILES';
+      return result;
     }
 
     // Check validity
     if (!mol.is_valid()) {
-      mol.delete()
-      result.error = 'Molecule is not chemically valid'
-      return result
+      mol.delete();
+      result.error = 'Molecule is not chemically valid';
+      return result;
     }
 
     // Get canonical form
-    result.canonical = mol.get_smiles()
-    result.isValid = true
-    mol.delete()
-
+    result.canonical = mol.get_smiles();
+    result.isValid = true;
+    mol.delete();
   } catch (error) {
-    result.error = error.message
+    result.error = error.message;
   }
 
-  return result
+  return result;
 }
 
 /**
@@ -213,24 +212,24 @@ export async function batchValidate(selfiesArray) {
     valid: 0,
     invalid: 0,
     validPercentage: 0,
-    failures: []
-  }
+    failures: [],
+  };
 
   for (const selfies of selfiesArray) {
-    const isValid = await isChemicallyValid(selfies)
+    const isValid = await isChemicallyValid(selfies);
     if (isValid) {
-      results.valid++
+      results.valid++;
     } else {
-      results.invalid++
-      const details = await getValidationDetails(selfies)
+      results.invalid++;
+      const details = await getValidationDetails(selfies);
       results.failures.push({
         selfies,
-        error: details.error
-      })
+        error: details.error,
+      });
     }
   }
 
-  results.validPercentage = (results.valid / results.total) * 100
+  results.validPercentage = (results.valid / results.total) * 100;
 
-  return results
+  return results;
 }

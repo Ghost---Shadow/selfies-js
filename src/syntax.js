@@ -5,47 +5,47 @@
  * syntax highlighting in editors and other downstream tools.
  */
 
-import { lex as dslLex, TokenType } from './dsl/lexer.js'
-import { getAlphabet, isValidToken } from './alphabet.js'
+import { lex as dslLex, TokenType } from './dsl/lexer.js';
+import { getAlphabet, isValidToken } from './alphabet.js';
 
 /**
  * Token types for syntax highlighting
  */
 export const SyntaxTokenType = {
   // SELFIES tokens
-  ATOM: 'atom',               // Valid atom: [C], [N], [O]
-  BOND: 'bond',               // Bond modifier: [=C], [#N]
-  BRANCH: 'branch',           // Branch token: [Branch1], [=Branch2]
-  RING: 'ring',               // Ring token: [Ring1], [Ring2]
-  INVALID_TOKEN: 'invalid_token',  // Invalid SELFIES token
+  ATOM: 'atom', // Valid atom: [C], [N], [O]
+  BOND: 'bond', // Bond modifier: [=C], [#N]
+  BRANCH: 'branch', // Branch token: [Branch1], [=Branch2]
+  RING: 'ring', // Ring token: [Ring1], [Ring2]
+  INVALID_TOKEN: 'invalid_token', // Invalid SELFIES token
 
   // DSL tokens
-  KEYWORD: 'keyword',         // import, from
-  IDENTIFIER: 'identifier',   // User-defined names: [methyl], [ethanol]
-  REFERENCE: 'reference',     // Reference to defined name in expression
-  OPERATOR: 'operator',       // =
-  COMMENT: 'comment',         // # comment
-  STRING: 'string',           // "path/to/file.selfies"
+  KEYWORD: 'keyword', // import, from
+  IDENTIFIER: 'identifier', // User-defined names: [methyl], [ethanol]
+  REFERENCE: 'reference', // Reference to defined name in expression
+  OPERATOR: 'operator', // =
+  COMMENT: 'comment', // # comment
+  STRING: 'string', // "path/to/file.selfies"
   PUNCTUATION: 'punctuation', // *, ,
 
   // Common
   WHITESPACE: 'whitespace',
   NEWLINE: 'newline',
-  ERROR: 'error'              // Syntax errors
-}
+  ERROR: 'error', // Syntax errors
+};
 
 /**
  * Semantic token modifiers for enhanced highlighting
  */
 export const TokenModifier = {
-  DEFINITION: 'definition',   // Where a name is defined
-  REFERENCE: 'reference',     // Where a name is used
-  VALID: 'valid',             // Chemically valid
-  INVALID: 'invalid',         // Chemically invalid
-  ORGANIC: 'organic',         // Organic subset atom (C, N, O, S, P, F, Cl, Br, I)
-  METAL: 'metal',             // Metal atom
-  HALOGEN: 'halogen'          // Halogen atom
-}
+  DEFINITION: 'definition', // Where a name is defined
+  REFERENCE: 'reference', // Where a name is used
+  VALID: 'valid', // Chemically valid
+  INVALID: 'invalid', // Chemically invalid
+  ORGANIC: 'organic', // Organic subset atom (C, N, O, S, P, F, Cl, Br, I)
+  METAL: 'metal', // Metal atom
+  HALOGEN: 'halogen', // Halogen atom
+};
 
 /**
  * Result from tokenization containing tokens and metadata
@@ -93,40 +93,40 @@ export const TokenModifier = {
 export function tokenizeSelfies(selfies, options = {}) {
   const {
     validateAgainstAlphabet = true,
-    knownNames = new Set()
-  } = options
+    knownNames = new Set(),
+  } = options;
 
-  const tokens = []
-  const errors = []
-  const regex = /\[[^\]]+\]/g
-  let match
-  let lastEnd = 0
+  const tokens = [];
+  const errors = [];
+  const regex = /\[[^\]]+\]/g;
+  let match;
+  let lastEnd = 0;
 
   // Get the alphabet for validation
-  const alphabet = validateAgainstAlphabet ? getAlphabet() : null
+  const alphabet = validateAgainstAlphabet ? getAlphabet() : null;
 
   while ((match = regex.exec(selfies)) !== null) {
     // Check for gap (invalid content between tokens)
     if (match.index > lastEnd) {
-      const gapContent = selfies.slice(lastEnd, match.index)
+      const gapContent = selfies.slice(lastEnd, match.index);
       tokens.push({
         type: SyntaxTokenType.ERROR,
         value: gapContent,
         start: lastEnd,
         end: match.index,
         line: 1,
-        column: lastEnd + 1
-      })
+        column: lastEnd + 1,
+      });
       errors.push({
         message: `Invalid content between tokens: "${gapContent}"`,
         start: lastEnd,
-        end: match.index
-      })
+        end: match.index,
+      });
     }
 
-    const value = match[0]
-    const content = value.slice(1, -1) // Remove brackets
-    const { type, modifiers } = classifySelfiesToken(content, alphabet, knownNames)
+    const value = match[0];
+    const content = value.slice(1, -1); // Remove brackets
+    const { type, modifiers } = classifySelfiesToken(content, alphabet, knownNames);
 
     tokens.push({
       type,
@@ -135,31 +135,31 @@ export function tokenizeSelfies(selfies, options = {}) {
       end: match.index + value.length,
       line: 1,
       column: match.index + 1,
-      modifiers
-    })
+      modifiers,
+    });
 
-    lastEnd = match.index + value.length
+    lastEnd = match.index + value.length;
   }
 
   // Check for trailing content
   if (lastEnd < selfies.length) {
-    const trailingContent = selfies.slice(lastEnd)
+    const trailingContent = selfies.slice(lastEnd);
     tokens.push({
       type: SyntaxTokenType.ERROR,
       value: trailingContent,
       start: lastEnd,
       end: selfies.length,
       line: 1,
-      column: lastEnd + 1
-    })
+      column: lastEnd + 1,
+    });
     errors.push({
       message: `Invalid trailing content: "${trailingContent}"`,
       start: lastEnd,
-      end: selfies.length
-    })
+      end: selfies.length,
+    });
   }
 
-  return { tokens, errors, metadata: {} }
+  return { tokens, errors, metadata: {} };
 }
 
 /**
@@ -170,59 +170,59 @@ export function tokenizeSelfies(selfies, options = {}) {
  * @returns {{ type: string, modifiers: string[] }}
  */
 function classifySelfiesToken(content, alphabet, knownNames) {
-  const fullToken = `[${content}]`
-  const modifiers = []
+  const fullToken = `[${content}]`;
+  const modifiers = [];
 
   // Check if it's a known DSL name reference
   if (knownNames.has(fullToken)) {
-    return { type: SyntaxTokenType.REFERENCE, modifiers: [TokenModifier.REFERENCE] }
+    return { type: SyntaxTokenType.REFERENCE, modifiers: [TokenModifier.REFERENCE] };
   }
 
   // Check branches
   if (content.includes('Branch')) {
     // Check for bond-modified branch: [=Branch1], [#Branch1]
     if (content.startsWith('=') || content.startsWith('#')) {
-      modifiers.push(content.startsWith('=') ? 'double' : 'triple')
+      modifiers.push(content.startsWith('=') ? 'double' : 'triple');
     }
     if (alphabet && !alphabet.has(fullToken)) {
-      modifiers.push(TokenModifier.INVALID)
-      return { type: SyntaxTokenType.INVALID_TOKEN, modifiers }
+      modifiers.push(TokenModifier.INVALID);
+      return { type: SyntaxTokenType.INVALID_TOKEN, modifiers };
     }
-    return { type: SyntaxTokenType.BRANCH, modifiers }
+    return { type: SyntaxTokenType.BRANCH, modifiers };
   }
 
   // Check rings
   if (content.includes('Ring')) {
     if (alphabet && !alphabet.has(fullToken)) {
-      modifiers.push(TokenModifier.INVALID)
-      return { type: SyntaxTokenType.INVALID_TOKEN, modifiers }
+      modifiers.push(TokenModifier.INVALID);
+      return { type: SyntaxTokenType.INVALID_TOKEN, modifiers };
     }
-    return { type: SyntaxTokenType.RING, modifiers }
+    return { type: SyntaxTokenType.RING, modifiers };
   }
 
   // Check for bond-modified atoms
   if (content.startsWith('=') || content.startsWith('#')) {
-    const element = content.slice(1)
-    modifiers.push(content.startsWith('=') ? 'double' : 'triple')
-    addElementModifiers(element, modifiers)
+    const element = content.slice(1);
+    modifiers.push(content.startsWith('=') ? 'double' : 'triple');
+    addElementModifiers(element, modifiers);
 
     if (alphabet && !alphabet.has(fullToken)) {
-      modifiers.push(TokenModifier.INVALID)
-      return { type: SyntaxTokenType.INVALID_TOKEN, modifiers }
+      modifiers.push(TokenModifier.INVALID);
+      return { type: SyntaxTokenType.INVALID_TOKEN, modifiers };
     }
-    return { type: SyntaxTokenType.BOND, modifiers }
+    return { type: SyntaxTokenType.BOND, modifiers };
   }
 
   // Regular atom
-  addElementModifiers(content, modifiers)
+  addElementModifiers(content, modifiers);
 
   if (alphabet && !alphabet.has(fullToken)) {
-    modifiers.push(TokenModifier.INVALID)
-    return { type: SyntaxTokenType.INVALID_TOKEN, modifiers }
+    modifiers.push(TokenModifier.INVALID);
+    return { type: SyntaxTokenType.INVALID_TOKEN, modifiers };
   }
 
-  modifiers.push(TokenModifier.VALID)
-  return { type: SyntaxTokenType.ATOM, modifiers }
+  modifiers.push(TokenModifier.VALID);
+  return { type: SyntaxTokenType.ATOM, modifiers };
 }
 
 /**
@@ -231,18 +231,18 @@ function classifySelfiesToken(content, alphabet, knownNames) {
  * @param {string[]} modifiers - Modifiers array to add to
  */
 function addElementModifiers(element, modifiers) {
-  const organicSubset = ['C', 'N', 'O', 'S', 'P', 'F', 'Cl', 'Br', 'I', 'B']
-  const halogens = ['F', 'Cl', 'Br', 'I']
-  const metals = ['Li', 'Na', 'K', 'Mg', 'Ca', 'Fe', 'Cu', 'Zn', 'Al']
+  const organicSubset = ['C', 'N', 'O', 'S', 'P', 'F', 'Cl', 'Br', 'I', 'B'];
+  const halogens = ['F', 'Cl', 'Br', 'I'];
+  const metals = ['Li', 'Na', 'K', 'Mg', 'Ca', 'Fe', 'Cu', 'Zn', 'Al'];
 
   if (organicSubset.includes(element)) {
-    modifiers.push(TokenModifier.ORGANIC)
+    modifiers.push(TokenModifier.ORGANIC);
   }
   if (halogens.includes(element)) {
-    modifiers.push(TokenModifier.HALOGEN)
+    modifiers.push(TokenModifier.HALOGEN);
   }
   if (metals.includes(element)) {
-    modifiers.push(TokenModifier.METAL)
+    modifiers.push(TokenModifier.METAL);
   }
 }
 
@@ -270,139 +270,139 @@ function addElementModifiers(element, modifiers) {
 export function tokenizeDSL(source, options = {}) {
   const {
     trackDefinitions = true,
-    validateSelfies = true
-  } = options
+    validateSelfies = true,
+  } = options;
 
-  const tokens = []
-  const errors = []
-  const definedNames = new Set()
-  const alphabet = validateSelfies ? getAlphabet() : null
+  const tokens = [];
+  const errors = [];
+  const definedNames = new Set();
+  const alphabet = validateSelfies ? getAlphabet() : null;
 
-  let lexTokens
+  let lexTokens;
   try {
-    lexTokens = dslLex(source)
+    lexTokens = dslLex(source);
   } catch (e) {
     errors.push({
       message: e.message,
       start: 0,
-      end: source.length
-    })
-    return { tokens: [], errors, metadata: { definedNames } }
+      end: source.length,
+    });
+    return { tokens: [], errors, metadata: { definedNames } };
   }
 
   // First pass: identify definitions
-  let inDefinition = false
-  let currentDefinitionName = null
+  let inDefinition = false;
+  let currentDefinitionName = null;
 
   for (let i = 0; i < lexTokens.length; i++) {
-    const token = lexTokens[i]
-    const nextToken = lexTokens[i + 1]
+    const token = lexTokens[i];
+    const nextToken = lexTokens[i + 1];
 
     // Track definition context
     if (token.type === TokenType.SELFIES_TOKEN && nextToken?.type === TokenType.EQUALS) {
-      definedNames.add(token.value)
+      definedNames.add(token.value);
     }
   }
 
   // Second pass: generate syntax tokens with context
-  inDefinition = false
+  inDefinition = false;
 
   for (let i = 0; i < lexTokens.length; i++) {
-    const token = lexTokens[i]
-    const nextToken = lexTokens[i + 1]
+    const token = lexTokens[i];
+    const nextToken = lexTokens[i + 1];
 
     // Skip EOF
-    if (token.type === TokenType.EOF) continue
+    if (token.type === TokenType.EOF) continue;
 
     const syntaxToken = {
       value: token.value,
       start: token.range[0],
       end: token.range[1],
       line: token.line,
-      column: token.column
-    }
+      column: token.column,
+    };
 
     switch (token.type) {
       case TokenType.IMPORT:
-        syntaxToken.type = SyntaxTokenType.KEYWORD
-        break
+        syntaxToken.type = SyntaxTokenType.KEYWORD;
+        break;
 
       case TokenType.FROM:
-        syntaxToken.type = SyntaxTokenType.KEYWORD
-        break
+        syntaxToken.type = SyntaxTokenType.KEYWORD;
+        break;
 
       case TokenType.STRING:
-        syntaxToken.type = SyntaxTokenType.STRING
-        break
+        syntaxToken.type = SyntaxTokenType.STRING;
+        break;
 
       case TokenType.STAR:
       case TokenType.COMMA:
-        syntaxToken.type = SyntaxTokenType.PUNCTUATION
-        break
+        syntaxToken.type = SyntaxTokenType.PUNCTUATION;
+        break;
 
       case TokenType.SELFIES_TOKEN:
         // Check if this is a definition (name before =)
         if (nextToken?.type === TokenType.EQUALS) {
-          syntaxToken.type = SyntaxTokenType.IDENTIFIER
-          syntaxToken.modifiers = [TokenModifier.DEFINITION]
-          inDefinition = true
-          currentDefinitionName = token.value
+          syntaxToken.type = SyntaxTokenType.IDENTIFIER;
+          syntaxToken.modifiers = [TokenModifier.DEFINITION];
+          inDefinition = true;
+          currentDefinitionName = token.value;
         }
         // Check if this is a reference to a defined name
         else if (definedNames.has(token.value)) {
-          syntaxToken.type = SyntaxTokenType.REFERENCE
-          syntaxToken.modifiers = [TokenModifier.REFERENCE]
-          syntaxToken.data = { referenceTo: token.value }
+          syntaxToken.type = SyntaxTokenType.REFERENCE;
+          syntaxToken.modifiers = [TokenModifier.REFERENCE];
+          syntaxToken.data = { referenceTo: token.value };
         }
         // Otherwise, treat as SELFIES token
         else {
-          const content = token.value.slice(1, -1)
-          const { type, modifiers } = classifySelfiesToken(content, alphabet, definedNames)
-          syntaxToken.type = type
-          syntaxToken.modifiers = modifiers
+          const content = token.value.slice(1, -1);
+          const { type, modifiers } = classifySelfiesToken(content, alphabet, definedNames);
+          syntaxToken.type = type;
+          syntaxToken.modifiers = modifiers;
         }
-        break
+        break;
 
       case TokenType.EQUALS:
-        syntaxToken.type = SyntaxTokenType.OPERATOR
-        break
+        syntaxToken.type = SyntaxTokenType.OPERATOR;
+        break;
 
       case TokenType.COMMENT:
-        syntaxToken.type = SyntaxTokenType.COMMENT
-        break
+        syntaxToken.type = SyntaxTokenType.COMMENT;
+        break;
 
       case TokenType.NEWLINE:
-        syntaxToken.type = SyntaxTokenType.NEWLINE
-        inDefinition = false
-        break
+        syntaxToken.type = SyntaxTokenType.NEWLINE;
+        inDefinition = false;
+        break;
 
       case TokenType.NAME:
         // Bare word (shouldn't normally appear in valid DSL)
-        syntaxToken.type = SyntaxTokenType.ERROR
+        syntaxToken.type = SyntaxTokenType.ERROR;
         errors.push({
           message: `Unexpected bare word: "${token.value}"`,
           start: token.range[0],
-          end: token.range[1]
-        })
-        break
+          end: token.range[1],
+        });
+        break;
 
       default:
-        syntaxToken.type = SyntaxTokenType.ERROR
+        syntaxToken.type = SyntaxTokenType.ERROR;
         errors.push({
           message: `Unknown token type: ${token.type}`,
           start: token.range[0],
-          end: token.range[1]
-        })
+          end: token.range[1],
+        });
     }
 
-    tokens.push(syntaxToken)
+    tokens.push(syntaxToken);
   }
 
   return {
     tokens,
     errors,
-    metadata: { definedNames }
-  }
+    metadata: { definedNames },
+  };
 }
 
 /**
@@ -417,42 +417,42 @@ export function tokenizeDSL(source, options = {}) {
 export function getColorScheme(theme = 'dark') {
   if (theme === 'light') {
     return {
-      [SyntaxTokenType.ATOM]: '#0184bc',          // Blue
-      [SyntaxTokenType.BOND]: '#a626a4',          // Purple
-      [SyntaxTokenType.BRANCH]: '#c18401',        // Orange
-      [SyntaxTokenType.RING]: '#c18401',          // Orange
+      [SyntaxTokenType.ATOM]: '#0184bc', // Blue
+      [SyntaxTokenType.BOND]: '#a626a4', // Purple
+      [SyntaxTokenType.BRANCH]: '#c18401', // Orange
+      [SyntaxTokenType.RING]: '#c18401', // Orange
       [SyntaxTokenType.INVALID_TOKEN]: '#e45649', // Red
-      [SyntaxTokenType.KEYWORD]: '#a626a4',       // Purple
-      [SyntaxTokenType.IDENTIFIER]: '#0997b3',    // Cyan
-      [SyntaxTokenType.REFERENCE]: '#4078f2',     // Bright blue
-      [SyntaxTokenType.OPERATOR]: '#383a42',      // Gray
-      [SyntaxTokenType.COMMENT]: '#a0a1a7',       // Light gray
-      [SyntaxTokenType.STRING]: '#50a14f',        // Green
-      [SyntaxTokenType.PUNCTUATION]: '#383a42',   // Gray
+      [SyntaxTokenType.KEYWORD]: '#a626a4', // Purple
+      [SyntaxTokenType.IDENTIFIER]: '#0997b3', // Cyan
+      [SyntaxTokenType.REFERENCE]: '#4078f2', // Bright blue
+      [SyntaxTokenType.OPERATOR]: '#383a42', // Gray
+      [SyntaxTokenType.COMMENT]: '#a0a1a7', // Light gray
+      [SyntaxTokenType.STRING]: '#50a14f', // Green
+      [SyntaxTokenType.PUNCTUATION]: '#383a42', // Gray
       [SyntaxTokenType.WHITESPACE]: 'transparent',
       [SyntaxTokenType.NEWLINE]: 'transparent',
-      [SyntaxTokenType.ERROR]: '#e45649'          // Red
-    }
+      [SyntaxTokenType.ERROR]: '#e45649', // Red
+    };
   }
 
   // Dark theme (default)
   return {
-    [SyntaxTokenType.ATOM]: '#61afef',          // Blue
-    [SyntaxTokenType.BOND]: '#c678dd',          // Purple
-    [SyntaxTokenType.BRANCH]: '#e5c07b',        // Yellow/Orange
-    [SyntaxTokenType.RING]: '#e5c07b',          // Yellow/Orange
+    [SyntaxTokenType.ATOM]: '#61afef', // Blue
+    [SyntaxTokenType.BOND]: '#c678dd', // Purple
+    [SyntaxTokenType.BRANCH]: '#e5c07b', // Yellow/Orange
+    [SyntaxTokenType.RING]: '#e5c07b', // Yellow/Orange
     [SyntaxTokenType.INVALID_TOKEN]: '#e06c75', // Red
-    [SyntaxTokenType.KEYWORD]: '#c678dd',       // Purple
-    [SyntaxTokenType.IDENTIFIER]: '#56b6c2',    // Cyan
-    [SyntaxTokenType.REFERENCE]: '#61afef',     // Blue
-    [SyntaxTokenType.OPERATOR]: '#abb2bf',      // Gray
-    [SyntaxTokenType.COMMENT]: '#5c6370',       // Dark gray
-    [SyntaxTokenType.STRING]: '#98c379',        // Green
-    [SyntaxTokenType.PUNCTUATION]: '#abb2bf',   // Gray
+    [SyntaxTokenType.KEYWORD]: '#c678dd', // Purple
+    [SyntaxTokenType.IDENTIFIER]: '#56b6c2', // Cyan
+    [SyntaxTokenType.REFERENCE]: '#61afef', // Blue
+    [SyntaxTokenType.OPERATOR]: '#abb2bf', // Gray
+    [SyntaxTokenType.COMMENT]: '#5c6370', // Dark gray
+    [SyntaxTokenType.STRING]: '#98c379', // Green
+    [SyntaxTokenType.PUNCTUATION]: '#abb2bf', // Gray
     [SyntaxTokenType.WHITESPACE]: 'transparent',
     [SyntaxTokenType.NEWLINE]: 'transparent',
-    [SyntaxTokenType.ERROR]: '#e06c75'          // Red
-  }
+    [SyntaxTokenType.ERROR]: '#e06c75', // Red
+  };
 }
 
 /**
@@ -477,8 +477,8 @@ export function getTextMateScopes() {
     [SyntaxTokenType.PUNCTUATION]: 'punctuation.separator.selfies',
     [SyntaxTokenType.WHITESPACE]: 'text.whitespace.selfies',
     [SyntaxTokenType.NEWLINE]: 'text.whitespace.selfies',
-    [SyntaxTokenType.ERROR]: 'invalid.illegal.selfies'
-  }
+    [SyntaxTokenType.ERROR]: 'invalid.illegal.selfies',
+  };
 }
 
 /**
@@ -501,8 +501,8 @@ export function getMonacoTokenTypes() {
     [SyntaxTokenType.PUNCTUATION]: 'delimiter',
     [SyntaxTokenType.WHITESPACE]: 'white',
     [SyntaxTokenType.NEWLINE]: 'white',
-    [SyntaxTokenType.ERROR]: 'invalid'
-  }
+    [SyntaxTokenType.ERROR]: 'invalid',
+  };
 }
 
 /**
@@ -547,10 +547,10 @@ export function createMonacoLanguage() {
         [/\[[a-z][a-zA-Z0-9_]*\]/, 'variable'],
 
         // Whitespace
-        [/\s+/, 'white']
-      ]
-    }
-  }
+        [/\s+/, 'white'],
+      ],
+    },
+  };
 }
 
 /**
@@ -560,24 +560,24 @@ export function createMonacoLanguage() {
  * @returns {{ valid: boolean, gaps: Array<{start: number, end: number}> }}
  */
 export function validateTokenization(tokens, originalSource) {
-  const gaps = []
-  let expectedPos = 0
+  const gaps = [];
+  let expectedPos = 0;
 
   for (const token of tokens) {
     if (token.start > expectedPos) {
-      gaps.push({ start: expectedPos, end: token.start })
+      gaps.push({ start: expectedPos, end: token.start });
     }
-    expectedPos = Math.max(expectedPos, token.end)
+    expectedPos = Math.max(expectedPos, token.end);
   }
 
   if (expectedPos < originalSource.length) {
-    gaps.push({ start: expectedPos, end: originalSource.length })
+    gaps.push({ start: expectedPos, end: originalSource.length });
   }
 
   return {
     valid: gaps.length === 0,
-    gaps
-  }
+    gaps,
+  };
 }
 
 /**
@@ -593,37 +593,37 @@ export function highlightToHtml(source, options = {}) {
   const {
     language = 'dsl',
     theme = 'dark',
-    classPrefix = 'selfies-'
-  } = options
+    classPrefix = 'selfies-',
+  } = options;
 
   const result = language === 'selfies'
     ? tokenizeSelfies(source)
-    : tokenizeDSL(source)
+    : tokenizeDSL(source);
 
-  const colors = getColorScheme(theme)
-  let html = ''
-  let lastEnd = 0
+  const colors = getColorScheme(theme);
+  let html = '';
+  let lastEnd = 0;
 
   for (const token of result.tokens) {
     // Add any gap content
     if (token.start > lastEnd) {
-      html += escapeHtml(source.slice(lastEnd, token.start))
+      html += escapeHtml(source.slice(lastEnd, token.start));
     }
 
-    const className = `${classPrefix}${token.type}`
-    const color = colors[token.type] || 'inherit'
-    const modifierClasses = token.modifiers?.map(m => `${classPrefix}${m}`).join(' ') || ''
+    const className = `${classPrefix}${token.type}`;
+    const color = colors[token.type] || 'inherit';
+    const modifierClasses = token.modifiers?.map((m) => `${classPrefix}${m}`).join(' ') || '';
 
-    html += `<span class="${className} ${modifierClasses}" style="color: ${color}">${escapeHtml(token.value)}</span>`
-    lastEnd = token.end
+    html += `<span class="${className} ${modifierClasses}" style="color: ${color}">${escapeHtml(token.value)}</span>`;
+    lastEnd = token.end;
   }
 
   // Add any remaining content
   if (lastEnd < source.length) {
-    html += escapeHtml(source.slice(lastEnd))
+    html += escapeHtml(source.slice(lastEnd));
   }
 
-  return html
+  return html;
 }
 
 /**
@@ -637,5 +637,5 @@ function escapeHtml(text) {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;')
+    .replace(/'/g, '&#39;');
 }

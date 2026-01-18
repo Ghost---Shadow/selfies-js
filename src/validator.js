@@ -5,8 +5,8 @@
  * syntactically valid without building the full IR.
  */
 
-import { tokenize } from './tokenizer.js'
-import { getAlphabet } from './alphabet.js'
+import { tokenize } from './tokenizer.js';
+import { getAlphabet } from './alphabet.js';
 
 /**
  * Checks if a SELFIES string is syntactically valid
@@ -26,25 +26,25 @@ import { getAlphabet } from './alphabet.js'
 export function isValid(selfies) {
   // Empty string is invalid
   if (selfies === '') {
-    return false
+    return false;
   }
 
   try {
     // Try to tokenize - will catch bracket errors
-    const tokens = tokenize(selfies)
+    const tokens = tokenize(selfies);
 
     // Check each token against alphabet
-    const alphabet = getAlphabet()
+    const alphabet = getAlphabet();
     for (let i = 0; i < tokens.length; i++) {
       if (!alphabet.has(tokens[i])) {
-        return false
+        return false;
       }
     }
 
-    return true
+    return true;
   } catch (error) {
     // Tokenization failed (unclosed brackets, empty tokens, etc.)
-    return false
+    return false;
   }
 }
 
@@ -54,8 +54,8 @@ export function isValid(selfies) {
  * @returns {boolean} True if token is valid
  */
 function isValidToken(token) {
-  const alphabet = getAlphabet()
-  return alphabet.has(token)
+  const alphabet = getAlphabet();
+  return alphabet.has(token);
 }
 
 /**
@@ -66,5 +66,5 @@ function isValidToken(token) {
  */
 function validateSpecialToken(tokens, index) {
   // For now, just return true - full validation happens in parser
-  return true
+  return true;
 }

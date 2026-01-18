@@ -2,8 +2,8 @@
  * Benchmarks for SELFIES decoding performance
  */
 
-import { decode } from '../src/decoder.js'
-import { tokenize } from '../src/tokenizer.js'
+import { decode } from '../src/decoder.js';
+import { tokenize } from '../src/tokenizer.js';
 
 // TODO: Implement benchmarks
 // Target performance (from design doc):
@@ -12,28 +12,28 @@ import { tokenize } from '../src/tokenizer.js'
 // - Overall: < 16ms for real-time editor feedback (60fps)
 
 function benchmark(name, fn, iterations = 1000) {
-  console.log(`\nBenchmarking: ${name}`)
+  console.log(`\nBenchmarking: ${name}`);
 
   // Warmup
   for (let i = 0; i < 10; i++) {
-    fn()
+    fn();
   }
 
   // Measure
-  const start = performance.now()
+  const start = performance.now();
   for (let i = 0; i < iterations; i++) {
-    fn()
+    fn();
   }
-  const end = performance.now()
+  const end = performance.now();
 
-  const totalTime = end - start
-  const avgTime = totalTime / iterations
+  const totalTime = end - start;
+  const avgTime = totalTime / iterations;
 
-  console.log(`  Total: ${totalTime.toFixed(2)}ms`)
-  console.log(`  Average: ${avgTime.toFixed(4)}ms`)
-  console.log(`  Ops/sec: ${(1000 / avgTime).toFixed(0)}`)
+  console.log(`  Total: ${totalTime.toFixed(2)}ms`);
+  console.log(`  Average: ${avgTime.toFixed(4)}ms`);
+  console.log(`  Ops/sec: ${(1000 / avgTime).toFixed(0)}`);
 
-  return avgTime
+  return avgTime;
 }
 
 // TODO: Benchmark tokenization
@@ -70,19 +70,19 @@ function benchmarkDecode() {
 
 // TODO: Run benchmarks
 function main() {
-  console.log('=== SELFIES Performance Benchmarks ===')
-  console.log('\nNOTE: Benchmarks not yet implemented')
-  console.log('Implementation needed in:')
-  console.log('  - tokenizer.js')
-  console.log('  - decoder.js')
-  console.log('\nTarget performance:')
-  console.log('  - Tokenize (50 tokens): < 0.1ms')
-  console.log('  - Decode (50 tokens): < 1ms')
-  console.log('  - Total per keystroke: < 16ms (for 60fps)')
+  console.log('=== SELFIES Performance Benchmarks ===');
+  console.log('\nNOTE: Benchmarks not yet implemented');
+  console.log('Implementation needed in:');
+  console.log('  - tokenizer.js');
+  console.log('  - decoder.js');
+  console.log('\nTarget performance:');
+  console.log('  - Tokenize (50 tokens): < 0.1ms');
+  console.log('  - Decode (50 tokens): < 1ms');
+  console.log('  - Total per keystroke: < 16ms (for 60fps)');
 
   // TODO: Uncomment when implementation is ready
   // benchmarkTokenize()
   // benchmarkDecode()
 }
 
-main()
+main();

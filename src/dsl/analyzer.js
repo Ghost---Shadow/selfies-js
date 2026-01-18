@@ -18,35 +18,35 @@
  *   getDependencies(program, 'methyl') // => []
  */
 export function getDependencies(program, name) {
-  const definition = program.definitions.get(name)
+  const definition = program.definitions.get(name);
   if (!definition) {
-    return []
+    return [];
   }
 
-  const dependencies = []
+  const dependencies = [];
   for (const token of definition.tokens) {
     if (typeof token === 'object' && token.type === 'REPEAT_CALL') {
       // Extract dependencies from repeat pattern
-      const patternTokens = tokenizePattern(token.pattern)
+      const patternTokens = tokenizePattern(token.pattern);
       for (const patternToken of patternTokens) {
-        const tokenName = patternToken.slice(1, -1) // Remove brackets
+        const tokenName = patternToken.slice(1, -1); // Remove brackets
         if (program.definitions.has(tokenName)) {
           if (!dependencies.includes(tokenName)) {
-            dependencies.push(tokenName)
+            dependencies.push(tokenName);
           }
         }
       }
     } else if (typeof token === 'string') {
-      const tokenName = token.slice(1, -1) // Remove brackets
+      const tokenName = token.slice(1, -1); // Remove brackets
       if (program.definitions.has(tokenName)) {
         if (!dependencies.includes(tokenName)) {
-          dependencies.push(tokenName)
+          dependencies.push(tokenName);
         }
       }
     }
   }
 
-  return dependencies
+  return dependencies;
 }
 
 /**
@@ -55,28 +55,28 @@ export function getDependencies(program, name) {
  * @returns {string[]} Array of tokens
  */
 function tokenizePattern(pattern) {
-  const tokens = []
-  let i = 0
+  const tokens = [];
+  let i = 0;
 
   while (i < pattern.length) {
     if (pattern[i] === '[') {
       // Find the closing bracket
-      let j = i + 1
+      let j = i + 1;
       while (j < pattern.length && pattern[j] !== ']') {
-        j++
+        j++;
       }
       if (j < pattern.length) {
-        tokens.push(pattern.slice(i, j + 1))
-        i = j + 1
+        tokens.push(pattern.slice(i, j + 1));
+        i = j + 1;
       } else {
-        i++
+        i++;
       }
     } else {
-      i++
+      i++;
     }
   }
 
-  return tokens
+  return tokens;
 }
 
 /**
@@ -92,27 +92,27 @@ function tokenizePattern(pattern) {
  *   getDependents(program, 'methyl') // => ['ethyl', 'ethanol']
  */
 export function getDependents(program, name) {
-  const dependents = []
+  const dependents = [];
 
   // Build a set of all transitive dependents
-  const visited = new Set()
+  const visited = new Set();
 
   function findDirectDependents(targetName) {
     for (const [defName, definition] of program.definitions) {
-      if (visited.has(defName)) continue
+      if (visited.has(defName)) continue;
 
-      const deps = getDependencies(program, defName)
+      const deps = getDependencies(program, defName);
       if (deps.includes(targetName)) {
-        visited.add(defName)
-        dependents.push(defName)
+        visited.add(defName);
+        dependents.push(defName);
         // Recursively find dependents of this dependent
-        findDirectDependents(defName)
+        findDirectDependents(defName);
       }
     }
   }
 
-  findDirectDependents(name)
-  return dependents
+  findDirectDependents(name);
+  return dependents;
 }
 
 /**
@@ -129,58 +129,58 @@ export function getDependents(program, name) {
  * }
  */
 export function detectCycles(program) {
-  const diagnostics = []
-  const visited = new Set()
-  const visiting = new Set()
-  const cyclesFound = new Set()
+  const diagnostics = [];
+  const visited = new Set();
+  const visiting = new Set();
+  const cyclesFound = new Set();
 
   function dfs(name, path = []) {
     if (visiting.has(name)) {
       // Found a cycle
-      const cycleStart = path.indexOf(name)
-      const cycle = [...path.slice(cycleStart), name]
-      const cycleKey = cycle.sort().join(',')
+      const cycleStart = path.indexOf(name);
+      const cycle = [...path.slice(cycleStart), name];
+      const cycleKey = cycle.sort().join(',');
 
       // Only report each unique cycle once
       if (!cyclesFound.has(cycleKey)) {
-        cyclesFound.add(cycleKey)
-        const definition = program.definitions.get(name)
+        cyclesFound.add(cycleKey);
+        const definition = program.definitions.get(name);
         diagnostics.push({
           message: `Circular dependency: ${cycle.join(' -> ')}`,
           severity: 'error',
           cycle,
           line: definition?.line || 1,
           column: 1,
-          range: definition?.range || [0, 0]
-        })
+          range: definition?.range || [0, 0],
+        });
       }
-      return
+      return;
     }
 
     if (visited.has(name)) {
-      return
+      return;
     }
 
-    visiting.add(name)
-    path.push(name)
+    visiting.add(name);
+    path.push(name);
 
-    const deps = getDependencies(program, name)
+    const deps = getDependencies(program, name);
     for (const dep of deps) {
-      dfs(dep, [...path])
+      dfs(dep, [...path]);
     }
 
-    path.pop()
-    visiting.delete(name)
-    visited.add(name)
+    path.pop();
+    visiting.delete(name);
+    visited.add(name);
   }
 
   for (const name of program.definitions.keys()) {
     if (!visited.has(name)) {
-      dfs(name)
+      dfs(name);
     }
   }
 
-  return diagnostics
+  return diagnostics;
 }
 
 /**
@@ -189,25 +189,25 @@ export function detectCycles(program) {
  * @returns {string[]} Array of unused definition names
  */
 export function findUnused(program) {
-  const referenced = new Set()
+  const referenced = new Set();
 
   // Find all referenced names
   for (const [name, definition] of program.definitions) {
     for (const token of definition.tokens) {
-      const tokenName = token.slice(1, -1)
+      const tokenName = token.slice(1, -1);
       if (program.definitions.has(tokenName)) {
-        referenced.add(tokenName)
+        referenced.add(tokenName);
       }
     }
   }
 
   // Find definitions that are not referenced
-  const unused = []
+  const unused = [];
   for (const name of program.definitions.keys()) {
     if (!referenced.has(name)) {
-      unused.push(name)
+      unused.push(name);
     }
   }
 
-  return unused
+  return unused;
 }

@@ -9,7 +9,7 @@
  * @returns {Map<string, Object>} Empty symbol table
  */
 export function createSymbolTable() {
-  return new Map()
+  return new Map();
 }
 
 /**
@@ -21,9 +21,9 @@ export function createSymbolTable() {
  */
 export function addDefinition(symbolTable, name, definition) {
   if (symbolTable.has(name)) {
-    throw new Error(`Definition '${name}' already exists`)
+    throw new Error(`Definition '${name}' already exists`);
   }
-  symbolTable.set(name, definition)
+  symbolTable.set(name, definition);
 }
 
 /**
@@ -33,7 +33,7 @@ export function addDefinition(symbolTable, name, definition) {
  * @returns {Object|undefined} Definition if found, undefined otherwise
  */
 export function lookup(symbolTable, name) {
-  return symbolTable.get(name)
+  return symbolTable.get(name);
 }
 
 /**
@@ -43,7 +43,7 @@ export function lookup(symbolTable, name) {
  * @returns {boolean} True if name exists
  */
 export function has(symbolTable, name) {
-  return symbolTable.has(name)
+  return symbolTable.has(name);
 }
 
 /**
@@ -52,5 +52,5 @@ export function has(symbolTable, name) {
  * @returns {string[]} Array of definition names
  */
 export function getNames(symbolTable) {
-  return Array.from(symbolTable.keys())
+  return Array.from(symbolTable.keys());
 }

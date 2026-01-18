@@ -8,13 +8,13 @@ export const INDEX_ALPHABET = [
   '[C]', '[Ring1]', '[Ring2]',
   '[Branch1]', '[=Branch1]', '[#Branch1]',
   '[Branch2]', '[=Branch2]', '[#Branch2]',
-  '[O]', '[N]', '[=N]', '[=C]', '[#C]', '[S]', '[P]'
-]
+  '[O]', '[N]', '[=N]', '[=C]', '[#C]', '[S]', '[P]',
+];
 
 // Index code mapping
-export const INDEX_CODE = {}
+export const INDEX_CODE = {};
 for (let i = 0; i < INDEX_ALPHABET.length; i++) {
-  INDEX_CODE[INDEX_ALPHABET[i]] = i
+  INDEX_CODE[INDEX_ALPHABET[i]] = i;
 }
 
 /**
@@ -22,14 +22,14 @@ for (let i = 0; i < INDEX_ALPHABET.length; i++) {
  * where L is the number of tokens to read for the Q-value
  */
 export function processBranchSymbol(symbol) {
-  const match = symbol.match(/^\[(=|#)?Branch([1-3])\]$/)
-  if (!match) return null
+  const match = symbol.match(/^\[(=|#)?Branch([1-3])\]$/);
+  if (!match) return null;
 
-  const bondChar = match[1] || ''
-  const L = parseInt(match[2])
-  const order = bondChar === '=' ? 2 : bondChar === '#' ? 3 : 1
+  const bondChar = match[1] || '';
+  const L = parseInt(match[2]);
+  const order = bondChar === '=' ? 2 : bondChar === '#' ? 3 : 1;
 
-  return { order, L }
+  return { order, L };
 }
 
 /**
@@ -38,22 +38,22 @@ export function processBranchSymbol(symbol) {
  */
 export function processRingSymbol(symbol) {
   // Basic rings: [Ring1], [=Ring1], [#Ring1], etc.
-  const basicMatch = symbol.match(/^\[(=|#)?Ring([1-3])\]$/)
+  const basicMatch = symbol.match(/^\[(=|#)?Ring([1-3])\]$/);
   if (basicMatch) {
-    const bondChar = basicMatch[1] || ''
-    const L = parseInt(basicMatch[2])
-    const order = bondChar === '=' ? 2 : bondChar === '#' ? 3 : 1
-    return { order, L, stereo: null }
+    const bondChar = basicMatch[1] || '';
+    const L = parseInt(basicMatch[2]);
+    const order = bondChar === '=' ? 2 : bondChar === '#' ? 3 : 1;
+    return { order, L, stereo: null };
   }
 
   // Stereo rings: [-/Ring1], [\/Ring1], etc.
-  const stereoMatch = symbol.match(/^\[([-\\/])([-\\/])Ring([1-3])\]$/)
+  const stereoMatch = symbol.match(/^\[([-\\/])([-\\/])Ring([1-3])\]$/);
   if (stereoMatch) {
-    const L = parseInt(stereoMatch[3])
-    return { order: 1, L, stereo: [stereoMatch[1], stereoMatch[2]] }
+    const L = parseInt(stereoMatch[3]);
+    return { order: 1, L, stereo: [stereoMatch[1], stereoMatch[2]] };
   }
 
-  return null
+  return null;
 }
 
 /**
@@ -61,18 +61,18 @@ export function processRingSymbol(symbol) {
  * Returns [actualBondOrder, nextState]
  */
 export function nextAtomState(requestedBondOrder, bondingCapacity, state) {
-  let actualBondOrder = requestedBondOrder
+  let actualBondOrder = requestedBondOrder;
 
   if (state === 0) {
-    actualBondOrder = 0
+    actualBondOrder = 0;
   } else {
-    actualBondOrder = Math.min(requestedBondOrder, state, bondingCapacity)
+    actualBondOrder = Math.min(requestedBondOrder, state, bondingCapacity);
   }
 
-  const bondsLeft = bondingCapacity - actualBondOrder
-  const nextState = bondsLeft === 0 ? null : bondsLeft
+  const bondsLeft = bondingCapacity - actualBondOrder;
+  const nextState = bondsLeft === 0 ? null : bondsLeft;
 
-  return [actualBondOrder, nextState]
+  return [actualBondOrder, nextState];
 }
 
 /**
@@ -81,13 +81,13 @@ export function nextAtomState(requestedBondOrder, bondingCapacity, state) {
  */
 export function nextBranchState(branchType, state) {
   if (state <= 1) {
-    throw new Error('Branch requires state > 1')
+    throw new Error('Branch requires state > 1');
   }
 
-  const branchInitState = Math.min(state - 1, branchType)
-  const nextState = state - branchInitState
+  const branchInitState = Math.min(state - 1, branchType);
+  const nextState = state - branchInitState;
 
-  return [branchInitState, nextState]
+  return [branchInitState, nextState];
 }
 
 /**
@@ -96,14 +96,14 @@ export function nextBranchState(branchType, state) {
  */
 export function nextRingState(ringType, state) {
   if (state === 0) {
-    throw new Error('Ring requires state > 0')
+    throw new Error('Ring requires state > 0');
   }
 
-  const bondOrder = Math.min(ringType, state)
-  const bondsLeft = state - bondOrder
-  const nextState = bondsLeft === 0 ? null : bondsLeft
+  const bondOrder = Math.min(ringType, state);
+  const bondsLeft = state - bondOrder;
+  const nextState = bondsLeft === 0 ? null : bondsLeft;
 
-  return [bondOrder, nextState]
+  return [bondOrder, nextState];
 }
 
 /**
@@ -111,16 +111,16 @@ export function nextRingState(ringType, state) {
  * @param {string[]} symbols - Array of symbol contents (without brackets)
  */
 export function getIndexFromSelfies(symbols) {
-  let index = 0
-  const base = INDEX_ALPHABET.length
+  let index = 0;
+  const base = INDEX_ALPHABET.length;
 
   for (let i = 0; i < symbols.length; i++) {
-    const symbolIndex = symbols.length - 1 - i
-    const code = INDEX_CODE[symbols[symbolIndex]] || 0
-    index += code * Math.pow(base, i)
+    const symbolIndex = symbols.length - 1 - i;
+    const code = INDEX_CODE[symbols[symbolIndex]] || 0;
+    index += code * base ** i;
   }
 
-  return index
+  return index;
 }
 
 /**
@@ -128,19 +128,19 @@ export function getIndexFromSelfies(symbols) {
  */
 export function getSelfiesFromIndex(index) {
   if (index < 0) {
-    throw new Error('Index must be non-negative')
+    throw new Error('Index must be non-negative');
   }
   if (index === 0) {
-    return [INDEX_ALPHABET[0]]
+    return [INDEX_ALPHABET[0]];
   }
 
-  const symbols = []
-  const base = INDEX_ALPHABET.length
+  const symbols = [];
+  const base = INDEX_ALPHABET.length;
 
   while (index > 0) {
-    symbols.push(INDEX_ALPHABET[index % base])
-    index = Math.floor(index / base)
+    symbols.push(INDEX_ALPHABET[index % base]);
+    index = Math.floor(index / base);
   }
 
-  return symbols.reverse()
+  return symbols.reverse();
 }

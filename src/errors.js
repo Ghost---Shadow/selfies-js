@@ -9,8 +9,8 @@
  */
 export class SelfiesError extends Error {
   constructor(message) {
-    super(message)
-    this.name = 'SelfiesError'
+    super(message);
+    this.name = 'SelfiesError';
   }
 }
 
@@ -19,10 +19,10 @@ export class SelfiesError extends Error {
  */
 export class DecodeError extends SelfiesError {
   constructor(message, token = null, position = null) {
-    super(message)
-    this.name = 'DecodeError'
-    this.token = token
-    this.position = position
+    super(message);
+    this.name = 'DecodeError';
+    this.token = token;
+    this.position = position;
   }
 }
 
@@ -31,9 +31,9 @@ export class DecodeError extends SelfiesError {
  */
 export class EncodeError extends SelfiesError {
   constructor(message, smiles = null) {
-    super(message)
-    this.name = 'EncodeError'
-    this.smiles = smiles
+    super(message);
+    this.name = 'EncodeError';
+    this.smiles = smiles;
   }
 }
 
@@ -42,9 +42,9 @@ export class EncodeError extends SelfiesError {
  */
 export class ResolveError extends SelfiesError {
   constructor(message, name = null) {
-    super(message)
-    this.name = 'ResolveError'
-    this.definitionName = name
+    super(message);
+    this.name = 'ResolveError';
+    this.definitionName = name;
   }
 }
 
@@ -53,10 +53,10 @@ export class ResolveError extends SelfiesError {
  */
 export class ValidationError extends SelfiesError {
   constructor(message, token = null, position = null) {
-    super(message)
-    this.name = 'ValidationError'
-    this.token = token
-    this.position = position
+    super(message);
+    this.name = 'ValidationError';
+    this.token = token;
+    this.position = position;
   }
 }
 
@@ -65,10 +65,10 @@ export class ValidationError extends SelfiesError {
  */
 export class ParseError extends SelfiesError {
   constructor(message, line = null, column = null) {
-    super(message)
-    this.name = 'ParseError'
-    this.line = line
-    this.column = column
+    super(message);
+    this.name = 'ParseError';
+    this.line = line;
+    this.column = column;
   }
 }
 

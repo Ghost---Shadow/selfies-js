@@ -5,19 +5,19 @@
  */
 
 // Core functionality
-export { decode, decodeToAST, dumpAST } from './decoder.js'
-export { encode } from './encoder.js'
-export { isValid } from './validator.js'
+export { decode, decodeToAST, dumpAST } from './decoder.js';
+export { encode } from './encoder.js';
+export { isValid } from './validator.js';
 
 // Tokenization
-export { tokenize, join, lenSelfies } from './tokenizer.js'
+export { tokenize, join, lenSelfies } from './tokenizer.js';
 
 // Properties
-export { getMolecularWeight } from './properties/molecularWeight.js'
-export { getFormula } from './properties/formula.js'
+export { getMolecularWeight } from './properties/molecularWeight.js';
+export { getFormula } from './properties/formula.js';
 
 // Alphabet
-export { getAlphabet, getSemanticAlphabet, getAlphabetFromSelfies } from './alphabet.js'
+export { getAlphabet, getSemanticAlphabet, getAlphabetFromSelfies } from './alphabet.js';
 
 // Constraints
 export {
@@ -25,14 +25,14 @@ export {
   getSemanticConstraints,
   setSemanticConstraints,
   getBondingCapacity,
-  resetConstraints
-} from './constraints.js'
+  resetConstraints,
+} from './constraints.js';
 
 // DSL
-export { parse } from './dsl/parser.js'
-export { resolve, resolveAll } from './dsl/resolver.js'
-export { getDependencies, getDependents } from './dsl/analyzer.js'
-export { loadWithImports, loadFile, parseImports } from './dsl/importer.js'
+export { parse } from './dsl/parser.js';
+export { resolve, resolveAll } from './dsl/resolver.js';
+export { getDependencies, getDependents } from './dsl/analyzer.js';
+export { loadWithImports, loadFile, parseImports } from './dsl/importer.js';
 
 // Errors
 export {
@@ -42,7 +42,7 @@ export {
   ResolveError,
   ValidationError,
   ParseError,
-} from './errors.js'
+} from './errors.js';
 
 // Chemistry Validation (RDKit-based)
 export {
@@ -50,11 +50,11 @@ export {
   getCanonicalSmiles,
   validateRoundtrip,
   getValidationDetails,
-  batchValidate
-} from './chemistryValidator.js'
+  batchValidate,
+} from './chemistryValidator.js';
 
 // Renderers (RDKit-based)
-export { renderSelfies, initRDKit } from './renderers/svg.js'
+export { renderSelfies, initRDKit } from './renderers/svg.js';
 
 // Syntax Highlighting API
 export {
@@ -67,5 +67,5 @@ export {
   getMonacoTokenTypes,
   createMonacoLanguage,
   validateTokenization,
-  highlightToHtml
-} from './syntax.js'
+  highlightToHtml,
+} from './syntax.js';

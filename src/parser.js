@@ -23,18 +23,18 @@
  *   ]
  * }
  */
-import { getValence } from './properties/atoms.js'
+import { getValence } from './properties/atoms.js';
 
 export function parse(tokens) {
-  const atoms = []
-  const bonds = []
+  const atoms = [];
+  const bonds = [];
 
   for (let i = 0; i < tokens.length; i++) {
-    const tokenInfo = parseToken(tokens[i])
+    const tokenInfo = parseToken(tokens[i]);
 
     // Skip branch/ring tokens for now (simplified)
     if (isBranchToken(tokens[i]) || isRingToken(tokens[i])) {
-      continue
+      continue;
     }
 
     if (tokenInfo.element) {
@@ -42,22 +42,22 @@ export function parse(tokens) {
         element: tokenInfo.element,
         index: atoms.length,
         valence: getValence(tokenInfo.element),
-        usedValence: 0
-      }
-      atoms.push(atom)
+        usedValence: 0,
+      };
+      atoms.push(atom);
 
       // Create bond to previous atom
       if (atoms.length > 1) {
         bonds.push({
           from: atoms.length - 2,
           to: atoms.length - 1,
-          order: tokenInfo.bondOrder
-        })
+          order: tokenInfo.bondOrder,
+        });
       }
     }
   }
 
-  return { atoms, bonds }
+  return { atoms, bonds };
 }
 
 /**
@@ -66,15 +66,14 @@ export function parse(tokens) {
  * @returns {{element: string, bondOrder: number}} Parsed token info
  */
 function parseToken(token) {
-  const content = token.slice(1, -1)
+  const content = token.slice(1, -1);
 
   if (content.startsWith('=')) {
-    return { element: content.slice(1), bondOrder: 2 }
-  } else if (content.startsWith('#')) {
-    return { element: content.slice(1), bondOrder: 3 }
-  } else {
-    return { element: content, bondOrder: 1 }
+    return { element: content.slice(1), bondOrder: 2 };
+  } if (content.startsWith('#')) {
+    return { element: content.slice(1), bondOrder: 3 };
   }
+  return { element: content, bondOrder: 1 };
 }
 
 /**
@@ -83,7 +82,7 @@ function parseToken(token) {
  * @returns {boolean} True if token is [Branch1], [Branch2], or [Branch3]
  */
 function isBranchToken(token) {
-  return token.match(/^\[=?#?Branch[123]\]$/) !== null
+  return token.match(/^\[=?#?Branch[123]\]$/) !== null;
 }
 
 /**
@@ -92,5 +91,5 @@ function isBranchToken(token) {
  * @returns {boolean} True if token is [Ring1], [Ring2], or [Ring3]
  */
 function isRingToken(token) {
-  return token.match(/^\[=?#?Ring[123]\]$/) !== null
+  return token.match(/^\[=?#?Ring[123]\]$/) !== null;
 }

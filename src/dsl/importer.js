@@ -7,9 +7,11 @@
  *   import [methyl, ethyl] from "./fragments.selfies" # Import specific definitions
  */
 
-import { readFileSync, existsSync } from 'fs'
-import { resolve as resolvePath, dirname, join, isAbsolute } from 'path'
-import { parse } from './parser.js'
+import { readFileSync, existsSync } from 'fs';
+import {
+  resolve as resolvePath, dirname, join, isAbsolute,
+} from 'path';
+import { parse } from './parser.js';
 
 /**
  * Parses import statements from DSL source
@@ -25,67 +27,67 @@ import { parse } from './parser.js'
  * }
  */
 export function parseImports(source, currentFilePath) {
-  const imports = []
-  const lines = source.split('\n')
-  const processedLines = []
+  const imports = [];
+  const lines = source.split('\n');
+  const processedLines = [];
 
   // Match: import [names] from "path"  OR  import * from "path"  OR  import "path"
-  const importWithNamesRegex = /^import\s+\[([^\]]+)\]\s+from\s+['"]([^'"]+)['"]/
-  const importAllFromRegex = /^import\s+\*\s+from\s+['"]([^'"]+)['"]/
-  const importSimpleRegex = /^import\s+['"]([^'"]+)['"]/
+  const importWithNamesRegex = /^import\s+\[([^\]]+)\]\s+from\s+['"]([^'"]+)['"]/;
+  const importAllFromRegex = /^import\s+\*\s+from\s+['"]([^'"]+)['"]/;
+  const importSimpleRegex = /^import\s+['"]([^'"]+)['"]/;
 
   for (const line of lines) {
-    const trimmed = line.trim()
+    const trimmed = line.trim();
 
     // Skip empty lines and comments for import matching
     if (!trimmed.startsWith('import')) {
-      processedLines.push(line)
-      continue
+      processedLines.push(line);
+      continue;
     }
 
-    let match
-    let names
-    let relativeFilePath
+    let match;
+    let names;
+    let relativeFilePath;
 
     // Try matching different import patterns
     if ((match = trimmed.match(importWithNamesRegex))) {
       // import [name1, name2] from "path"
-      names = match[1].split(',').map(n => n.trim())
-      relativeFilePath = match[2]
+      names = match[1].split(',').map((n) => n.trim());
+      relativeFilePath = match[2];
     } else if ((match = trimmed.match(importAllFromRegex))) {
       // import * from "path"
-      names = '*'
-      relativeFilePath = match[1]
+      names = '*';
+      relativeFilePath = match[1];
     } else if ((match = trimmed.match(importSimpleRegex))) {
       // import "path" (shorthand for import all)
-      names = '*'
-      relativeFilePath = match[1]
+      names = '*';
+      relativeFilePath = match[1];
     } else {
       // Not a valid import line, keep it
-      processedLines.push(line)
-      continue
+      processedLines.push(line);
+      continue;
     }
 
     // Resolve file path relative to current file
-    const currentDir = currentFilePath ? dirname(resolvePath(currentFilePath)) : process.cwd()
+    const currentDir = currentFilePath ? dirname(resolvePath(currentFilePath)) : process.cwd();
     const absoluteFilePath = isAbsolute(relativeFilePath)
       ? relativeFilePath
-      : join(currentDir, relativeFilePath)
+      : join(currentDir, relativeFilePath);
 
     imports.push({
       names,
       filePath: absoluteFilePath,
-      originalPath: relativeFilePath
-    })
+      originalPath: relativeFilePath,
+    });
 
     // Replace import line with blank line to preserve line numbers
-    processedLines.push('')
+    processedLines.push('');
   }
 
   return {
     imports,
-    sourceWithoutImports: processedLines.join('\n')
-  }
+    sourceWithoutImports: processedLines.join('\n'),
+  };
 }
 
 /**
@@ -98,7 +100,7 @@ export function parseImports(source, currentFilePath) {
  */
 export function loadWithImports(source, filePath, visited = new Set()) {
   // Normalize the file path for cycle detection
-  const normalizedPath = filePath ? resolvePath(filePath) : null
+  const normalizedPath = filePath ? resolvePath(filePath) : null;
 
   // Check for circular imports
   if (normalizedPath && visited.has(normalizedPath)) {
@@ -109,22 +111,22 @@ export function loadWithImports(source, filePath, visited = new Set()) {
         severity: 'error',
         line: 1,
         column: 1,
-        range: [0, 0]
+        range: [0, 0],
       }],
-      warnings: []
-    }
+      warnings: [],
+    };
   }
 
   // Add current file to visited set
   if (normalizedPath) {
-    visited.add(normalizedPath)
+    visited.add(normalizedPath);
   }
 
   // Parse imports from source
-  const { imports, sourceWithoutImports } = parseImports(source, filePath)
+  const { imports, sourceWithoutImports } = parseImports(source, filePath);
 
   // Parse the main file (without import statements)
-  const mainProgram = parse(sourceWithoutImports)
+  const mainProgram = parse(sourceWithoutImports);
 
   // Load each import and merge definitions
   for (const importSpec of imports) {
@@ -135,24 +137,24 @@ export function loadWithImports(source, filePath, visited = new Set()) {
         severity: 'error',
         line: 1,
         column: 1,
-        range: [0, 0]
-      })
-      continue
+        range: [0, 0],
+      });
+      continue;
     }
 
     try {
-      const importedSource = readFileSync(importSpec.filePath, 'utf-8')
+      const importedSource = readFileSync(importSpec.filePath, 'utf-8');
 
       // Recursively load with imports (pass visited set for cycle detection)
-      const importedProgram = loadWithImports(importedSource, importSpec.filePath, visited)
+      const importedProgram = loadWithImports(importedSource, importSpec.filePath, visited);
 
       // Propagate errors from imported file
       if (importedProgram.errors.length > 0) {
         for (const error of importedProgram.errors) {
           mainProgram.errors.push({
             ...error,
-            message: `In ${importSpec.originalPath}: ${error.message}`
-          })
+            message: `In ${importSpec.originalPath}: ${error.message}`,
+          });
         }
       }
 
@@ -164,8 +166,8 @@ export function loadWithImports(source, filePath, visited = new Set()) {
             // Mark definition as imported
             mainProgram.definitions.set(name, {
               ...definition,
-              importedFrom: importSpec.originalPath
-            })
+              importedFrom: importSpec.originalPath,
+            });
           }
         }
       } else {
@@ -175,8 +177,8 @@ export function loadWithImports(source, filePath, visited = new Set()) {
             if (!mainProgram.definitions.has(name)) {
               mainProgram.definitions.set(name, {
                 ...importedProgram.definitions.get(name),
-                importedFrom: importSpec.originalPath
-              })
+                importedFrom: importSpec.originalPath,
+              });
             }
           } else {
             mainProgram.errors.push({
@@ -184,8 +186,8 @@ export function loadWithImports(source, filePath, visited = new Set()) {
               severity: 'error',
               line: 1,
               column: 1,
-              range: [0, 0]
-            })
+              range: [0, 0],
+            });
           }
         }
       }
@@ -195,12 +197,12 @@ export function loadWithImports(source, filePath, visited = new Set()) {
         severity: 'error',
         line: 1,
         column: 1,
-        range: [0, 0]
-      })
+        range: [0, 0],
+      });
     }
   }
 
-  return mainProgram
+  return mainProgram;
 }
 
 /**
@@ -209,7 +211,7 @@ export function loadWithImports(source, filePath, visited = new Set()) {
  * @returns {Object} Merged program with all definitions
  */
 export function loadFile(filePath) {
-  const absolutePath = resolvePath(filePath)
+  const absolutePath = resolvePath(filePath);
 
   if (!existsSync(absolutePath)) {
     return {
@@ -219,14 +221,14 @@ export function loadFile(filePath) {
         severity: 'error',
         line: 1,
         column: 1,
-        range: [0, 0]
+        range: [0, 0],
       }],
-      warnings: []
-    }
+      warnings: [],
+    };
   }
 
-  const source = readFileSync(absolutePath, 'utf-8')
-  return loadWithImports(source, absolutePath)
+  const source = readFileSync(absolutePath, 'utf-8');
+  return loadWithImports(source, absolutePath);
 }
 
 /**
@@ -236,6 +238,6 @@ export function loadFile(filePath) {
  * @returns {Object[]} Array of import specifications
  */
 export function getImports(source, currentFilePath) {
-  const { imports } = parseImports(source, currentFilePath)
-  return imports
+  const { imports } = parseImports(source, currentFilePath);
+  return imports;
 }

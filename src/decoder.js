@@ -5,8 +5,8 @@
  * reconstruct molecular structures with branches and rings.
  */
 
-import { tokenize } from './tokenizer.js'
-import { getBondingCapacity } from './constraints.js'
+import { tokenize } from './tokenizer.js';
+import { getBondingCapacity } from './constraints.js';
 import {
   processBranchSymbol,
   processRingSymbol,
@@ -14,8 +14,8 @@ import {
   nextBranchState,
   nextRingState,
   getIndexFromSelfies,
-  INDEX_CODE
-} from './grammar_rules.js'
+  INDEX_CODE,
+} from './grammar_rules.js';
 
 /**
  * Decodes a SELFIES string to SMILES
@@ -24,8 +24,8 @@ import {
  * @throws {Error} If the SELFIES string is invalid
  */
 export function decode(selfies) {
-  const ast = decodeToAST(selfies)
-  return buildSmiles(ast.atoms, ast.bonds, ast.rings)
+  const ast = decodeToAST(selfies);
+  return buildSmiles(ast.atoms, ast.bonds, ast.rings);
 }
 
 /**
@@ -35,53 +35,53 @@ export function decode(selfies) {
  * @throws {Error} If the SELFIES string is invalid
  */
 export function decodeToAST(selfies) {
-  const tokens = tokenize(selfies)
-  const atoms = []
-  const bonds = []
-  const rings = []
+  const tokens = tokenize(selfies);
+  const atoms = [];
+  const bonds = [];
+  const rings = [];
 
   // Derivation state machine
-  let state = 0 // 0 = start, >0 = bonding capacity remaining
-  let prevAtomIndex = null
-  let i = 0
+  let state = 0; // 0 = start, >0 = bonding capacity remaining
+  let prevAtomIndex = null;
+  let i = 0;
 
   while (i < tokens.length) {
-    const token = tokens[i]
-    const content = token.slice(1, -1) // Remove brackets
+    const token = tokens[i];
+    const content = token.slice(1, -1); // Remove brackets
 
     // Skip [nop] tokens
     if (content === 'nop') {
-      i++
-      continue
+      i++;
+      continue;
     }
 
     // Branch symbols
     if (content.includes('Branch') || content.includes('ch')) {
-      const branchInfo = processBranchSymbol(token)
+      const branchInfo = processBranchSymbol(token);
       if (!branchInfo) {
-        i++
-        continue
+        i++;
+        continue;
       }
 
       if (state <= 1) {
         // Skip branch at X0 or X1
-        i++
-        continue
+        i++;
+        continue;
       }
 
-      const { order: branchOrder, L } = branchInfo
-      const [branchInitState, nextState] = nextBranchState(branchOrder, state)
+      const { order: branchOrder, L } = branchInfo;
+      const [branchInitState, nextState] = nextBranchState(branchOrder, state);
 
       // Read length specifier (Q) - read L tokens
-      i++
+      i++;
       if (i >= tokens.length) {
         // Branch at end with no length
-        state = nextState
-        break
+        state = nextState;
+        break;
       }
 
-      const Q = readIndexFromTokens(tokens, i, L)
-      i += Q.consumed
+      const Q = readIndexFromTokens(tokens, i, L);
+      i += Q.consumed;
 
       // Derive branch
       const branchResult = deriveBranch(
@@ -92,109 +92,109 @@ export function decodeToAST(selfies) {
         prevAtomIndex,
         atoms,
         bonds,
-        rings
-      )
-      i += branchResult.consumed
-      state = nextState
+        rings,
+      );
+      i += branchResult.consumed;
+      state = nextState;
 
       // If branch consumed all remaining tokens, stop
       if (i >= tokens.length) {
-        break
+        break;
       }
-      continue
+      continue;
     }
 
     // Ring symbols
     if (content.includes('Ring') || content.includes('ng')) {
-      const ringInfo = processRingSymbol(token)
+      const ringInfo = processRingSymbol(token);
       if (!ringInfo) {
-        i++
-        continue
+        i++;
+        continue;
       }
 
       if (state === 0) {
         // Skip ring at X0
-        i++
-        continue
+        i++;
+        continue;
       }
 
-      const { order: requestedOrder, L } = ringInfo
-      const [bondOrder, nextState] = nextRingState(requestedOrder, state)
+      const { order: requestedOrder, L } = ringInfo;
+      const [bondOrder, nextState] = nextRingState(requestedOrder, state);
 
       // Read length specifier (Q) - read L tokens
-      i++
+      i++;
       if (i >= tokens.length) {
         // Ring at end - apply as bond to prev atom
         if (prevAtomIndex !== null && bonds.length > 0) {
           // Increase bond order of last bond
-          const lastBond = bonds[bonds.length - 1]
-          lastBond.order = Math.min(lastBond.order + bondOrder, 3)
+          const lastBond = bonds[bonds.length - 1];
+          lastBond.order = Math.min(lastBond.order + bondOrder, 3);
         }
-        state = nextState
-        break
+        state = nextState;
+        break;
       }
 
-      const Q = readIndexFromTokens(tokens, i, L)
-      i += Q.consumed
+      const Q = readIndexFromTokens(tokens, i, L);
+      i += Q.consumed;
 
       // Calculate ring closure atom index
-      const targetIndex = Math.max(0, prevAtomIndex - (Q.value + 1))
+      const targetIndex = Math.max(0, prevAtomIndex - (Q.value + 1));
 
       // Skip ring to self
       if (targetIndex === prevAtomIndex) {
-        state = nextState
-        continue
+        state = nextState;
+        continue;
       }
 
-      handleRingClosure(targetIndex, prevAtomIndex, bondOrder, bonds, rings)
+      handleRingClosure(targetIndex, prevAtomIndex, bondOrder, bonds, rings);
 
-      state = nextState
-      continue
+      state = nextState;
+      continue;
     }
 
     // Regular atom symbols
-    let atomInfo
+    let atomInfo;
     try {
-      atomInfo = parseAtomSymbol(content)
+      atomInfo = parseAtomSymbol(content);
     } catch (error) {
-      throw new Error(`Invalid SELFIES token ${token}: ${error.message}`)
+      throw new Error(`Invalid SELFIES token ${token}: ${error.message}`);
     }
 
     if (atomInfo) {
-      const { element, bondOrder: requestedBond, stereo } = atomInfo
-      const capacity = getBondingCapacity(element)
+      const { element, bondOrder: requestedBond, stereo } = atomInfo;
+      const capacity = getBondingCapacity(element);
 
       // Determine actual bond order and next state
-      const [actualBond, nextState] = nextAtomState(requestedBond, capacity, state)
+      const [actualBond, nextState] = nextAtomState(requestedBond, capacity, state);
 
       // Add atom
-      const atomIndex = atoms.length
-      atoms.push({ element, capacity, stereo })
+      const atomIndex = atoms.length;
+      atoms.push({ element, capacity, stereo });
 
       // Add bond (if not first atom and has bonding)
       if (actualBond > 0 && prevAtomIndex !== null) {
         bonds.push({
           from: prevAtomIndex,
           to: atomIndex,
-          order: actualBond
-        })
+          order: actualBond,
+        });
       }
 
       // Update state
-      state = nextState
-      prevAtomIndex = atomIndex
+      state = nextState;
+      prevAtomIndex = atomIndex;
 
       if (state === null) {
-        i++
-        break // No more bonding capacity
+        i++;
+        break; // No more bonding capacity
       }
     }
 
-    i++
+    i++;
   }
 
   // Return AST
-  return { atoms, bonds, rings }
+  return { atoms, bonds, rings };
 }
 
 /**
@@ -203,8 +203,8 @@ export function decodeToAST(selfies) {
  * @returns {string} Formatted JSON representation of the AST
  */
 export function dumpAST(selfies) {
-  const ast = decodeToAST(selfies)
-  return JSON.stringify(ast, null, 2)
+  const ast = decodeToAST(selfies);
+  return JSON.stringify(ast, null, 2);
 }
 
 /**
@@ -212,28 +212,28 @@ export function dumpAST(selfies) {
  * @returns {Object} { consumed, state } - tokens consumed and new state
  */
 export function processBranchToken(token, tokens, i, state, prevAtomIndex, atoms, bonds, rings) {
-  const branchInfo = processBranchSymbol(token)
+  const branchInfo = processBranchSymbol(token);
   if (!branchInfo) {
-    return { consumed: 1, state }
+    return { consumed: 1, state };
   }
 
   if (state <= 1) {
     // Skip branch at X0 or X1
-    return { consumed: 1, state }
+    return { consumed: 1, state };
   }
 
-  const { order: branchOrder, L } = branchInfo
-  const [branchInitState, nextState] = nextBranchState(branchOrder, state)
+  const { order: branchOrder, L } = branchInfo;
+  const [branchInitState, nextState] = nextBranchState(branchOrder, state);
 
   // Read length specifier (Q) - read L tokens
-  i++
+  i++;
   if (i >= tokens.length) {
     // Branch at end with no length
-    return { consumed: 1, state: nextState }
+    return { consumed: 1, state: nextState };
   }
 
-  const Q = readIndexFromTokens(tokens, i, L)
-  const afterQ = i + Q.consumed
+  const Q = readIndexFromTokens(tokens, i, L);
+  const afterQ = i + Q.consumed;
 
   // Derive branch
   const branchResult = deriveBranch(
@@ -244,11 +244,11 @@ export function processBranchToken(token, tokens, i, state, prevAtomIndex, atoms
     prevAtomIndex,
     atoms,
     bonds,
-    rings
-  )
+    rings,
+  );
 
-  const totalConsumed = 1 + Q.consumed + branchResult.consumed
-  return { consumed: totalConsumed, state: nextState }
+  const totalConsumed = 1 + Q.consumed + branchResult.consumed;
+  return { consumed: totalConsumed, state: nextState };
 }
 
 /**
@@ -256,45 +256,45 @@ export function processBranchToken(token, tokens, i, state, prevAtomIndex, atoms
  * @returns {Object} { consumed, state } - tokens consumed and new state
  */
 export function processRingToken(token, tokens, i, state, prevAtomIndex, bonds, rings) {
-  const ringInfo = processRingSymbol(token)
+  const ringInfo = processRingSymbol(token);
   if (!ringInfo) {
-    return { consumed: 1, state }
+    return { consumed: 1, state };
   }
 
   if (state === 0) {
     // Skip ring at X0
-    return { consumed: 1, state }
+    return { consumed: 1, state };
   }
 
-  const { order: requestedOrder, L } = ringInfo
-  const [bondOrder, nextState] = nextRingState(requestedOrder, state)
+  const { order: requestedOrder, L } = ringInfo;
+  const [bondOrder, nextState] = nextRingState(requestedOrder, state);
 
   // Read length specifier (Q) - read L tokens
-  i++
+  i++;
   if (i >= tokens.length) {
     // Ring at end - apply as bond to prev atom
     if (prevAtomIndex !== null && bonds.length > 0) {
       // Increase bond order of last bond
-      const lastBond = bonds[bonds.length - 1]
-      lastBond.order = Math.min(lastBond.order + bondOrder, 3)
+      const lastBond = bonds[bonds.length - 1];
+      lastBond.order = Math.min(lastBond.order + bondOrder, 3);
     }
-    return { consumed: 1, state: nextState }
+    return { consumed: 1, state: nextState };
   }
 
-  const Q = readIndexFromTokens(tokens, i, L)
+  const Q = readIndexFromTokens(tokens, i, L);
 
   // Calculate ring closure atom index
-  const targetIndex = Math.max(0, prevAtomIndex - (Q.value + 1))
+  const targetIndex = Math.max(0, prevAtomIndex - (Q.value + 1));
 
   // Skip ring to self
   if (targetIndex === prevAtomIndex) {
-    return { consumed: 1 + Q.consumed, state: nextState }
+    return { consumed: 1 + Q.consumed, state: nextState };
   }
 
-  handleRingClosure(targetIndex, prevAtomIndex, bondOrder, bonds, rings)
+  handleRingClosure(targetIndex, prevAtomIndex, bondOrder, bonds, rings);
 
-  const totalConsumed = 1 + Q.consumed
-  return { consumed: totalConsumed, state: nextState }
+  const totalConsumed = 1 + Q.consumed;
+  return { consumed: totalConsumed, state: nextState };
 }
 
 /**
@@ -302,31 +302,27 @@ export function processRingToken(token, tokens, i, state, prevAtomIndex, bonds, 
  */
 export function handleRingClosure(targetIndex, prevAtomIndex, bondOrder, bonds, rings) {
   // Check if there's already a bond between these atoms
-  const existingBond = bonds.find(b =>
-    (b.from === targetIndex && b.to === prevAtomIndex) ||
-    (b.from === prevAtomIndex && b.to === targetIndex)
-  )
+  const existingBond = bonds.find((b) => (b.from === targetIndex && b.to === prevAtomIndex)
+    || (b.from === prevAtomIndex && b.to === targetIndex));
 
   if (existingBond) {
     // Ring on existing bond - increase bond order
-    existingBond.order = Math.min(existingBond.order + bondOrder, 3)
+    existingBond.order = Math.min(existingBond.order + bondOrder, 3);
   } else {
     // Check if there's already a ring between these atoms
-    const existingRing = rings.find(r =>
-      (r.from === targetIndex && r.to === prevAtomIndex) ||
-      (r.from === prevAtomIndex && r.to === targetIndex)
-    )
+    const existingRing = rings.find((r) => (r.from === targetIndex && r.to === prevAtomIndex)
+      || (r.from === prevAtomIndex && r.to === targetIndex));
 
     if (existingRing) {
       // Ring on existing ring - increase ring order
-      existingRing.order = Math.min(existingRing.order + bondOrder, 3)
+      existingRing.order = Math.min(existingRing.order + bondOrder, 3);
     } else {
       // Add new ring closure
       rings.push({
         from: targetIndex,
         to: prevAtomIndex,
-        order: bondOrder
-      })
+        order: bondOrder,
+      });
     }
   }
 }
@@ -336,33 +332,33 @@ export function handleRingClosure(targetIndex, prevAtomIndex, bondOrder, bonds, 
  * @returns {Object} { consumed, state, prevAtomIndex } - tokens consumed, new state, and atom index
  */
 export function processAtomToken(content, state, prevAtomIndex, atoms, bonds) {
-  const atomInfo = parseAtomSymbol(content)
+  const atomInfo = parseAtomSymbol(content);
 
   if (!atomInfo) {
     // Invalid atom - return unchanged state
-    return { consumed: 1, state, prevAtomIndex }
+    return { consumed: 1, state, prevAtomIndex };
   }
 
-  const { element, bondOrder: requestedBond, stereo } = atomInfo
-  const capacity = getBondingCapacity(element)
+  const { element, bondOrder: requestedBond, stereo } = atomInfo;
+  const capacity = getBondingCapacity(element);
 
   // Determine actual bond order and next state
-  const [actualBond, nextState] = nextAtomState(requestedBond, capacity, state)
+  const [actualBond, nextState] = nextAtomState(requestedBond, capacity, state);
 
   // Add atom
-  const atomIndex = atoms.length
-  atoms.push({ element, capacity, stereo })
+  const atomIndex = atoms.length;
+  atoms.push({ element, capacity, stereo });
 
   // Add bond (if not first atom and has bonding)
   if (actualBond > 0 && prevAtomIndex !== null) {
     bonds.push({
       from: prevAtomIndex,
       to: atomIndex,
-      order: actualBond
-    })
+      order: actualBond,
+    });
   }
 
-  return { consumed: 1, state: nextState, prevAtomIndex: atomIndex }
+  return { consumed: 1, state: nextState, prevAtomIndex: atomIndex };
 }
 
 /**
@@ -372,108 +368,108 @@ export function processAtomToken(content, state, prevAtomIndex, atoms, bonds) {
  */
 export function readIndexFromTokens(tokens, startIndex, numTokens = 1) {
   if (startIndex >= tokens.length) {
-    return { value: 0, consumed: 0 }
+    return { value: 0, consumed: 0 };
   }
 
-  const symbols = []
-  let i = startIndex
+  const symbols = [];
+  let i = startIndex;
 
   // Read exactly numTokens tokens
   while (i < tokens.length && symbols.length < numTokens) {
-    const symbol = tokens[i]
+    const symbol = tokens[i];
     if (INDEX_CODE.hasOwnProperty(symbol)) {
-      symbols.push(symbol)
-      i++
+      symbols.push(symbol);
+      i++;
     } else {
       // If we encounter a non-index token, treat as None (0 value)
-      symbols.push(null)
-      i++
+      symbols.push(null);
+      i++;
     }
   }
 
   if (symbols.length === 0) {
-    return { value: 0, consumed: 0 }
+    return { value: 0, consumed: 0 };
   }
 
   // Calculate index value using getIndexFromSelfies
-  const value = getIndexFromSelfies(symbols)
-  return { value, consumed: symbols.length }
+  const value = getIndexFromSelfies(symbols);
+  return { value, consumed: symbols.length };
 }
 
 /**
  * Derives a branch subtree
  */
 export function deriveBranch(tokens, startIndex, maxDerive, initState, rootAtom, atoms, bonds, rings) {
-  let state = initState
-  let prevAtomIndex = rootAtom
-  let consumed = 0
-  let derived = 0
+  let state = initState;
+  let prevAtomIndex = rootAtom;
+  let consumed = 0;
+  let derived = 0;
 
   while (consumed < tokens.length - startIndex && derived < maxDerive) {
-    if (state === null || state === 0) break
+    if (state === null || state === 0) break;
 
-    const token = tokens[startIndex + consumed]
-    const content = token.slice(1, -1)
+    const token = tokens[startIndex + consumed];
+    const content = token.slice(1, -1);
 
     // Handle Ring tokens inside branch
     if (content.includes('Ring') || content.includes('ng')) {
-      const ringInfo = processRingSymbol(token)
+      const ringInfo = processRingSymbol(token);
       if (!ringInfo) {
-        throw new Error(`Invalid ring token in branch: ${token}`)
+        throw new Error(`Invalid ring token in branch: ${token}`);
       }
       if (state === 0) {
-        throw new Error(`Ring ${token} at invalid state 0 inside branch`)
+        throw new Error(`Ring ${token} at invalid state 0 inside branch`);
       }
 
-      const { order: requestedOrder, L } = ringInfo
-      const [bondOrder, nextState] = nextRingState(requestedOrder, state)
+      const { order: requestedOrder, L } = ringInfo;
+      const [bondOrder, nextState] = nextRingState(requestedOrder, state);
 
-      consumed++
-      derived++ // Ring counts toward derive limit
+      consumed++;
+      derived++; // Ring counts toward derive limit
 
       if (consumed >= tokens.length - startIndex) {
-        state = nextState
-        break
+        state = nextState;
+        break;
       }
 
-      const Q = readIndexFromTokens(tokens, startIndex + consumed, L)
-      consumed += Q.consumed
-      derived += Q.consumed // Q index tokens also count
+      const Q = readIndexFromTokens(tokens, startIndex + consumed, L);
+      consumed += Q.consumed;
+      derived += Q.consumed; // Q index tokens also count
 
-      const targetIndex = Math.max(0, prevAtomIndex - (Q.value + 1))
+      const targetIndex = Math.max(0, prevAtomIndex - (Q.value + 1));
       if (targetIndex !== prevAtomIndex) {
-        handleRingClosure(targetIndex, prevAtomIndex, bondOrder, bonds, rings)
+        handleRingClosure(targetIndex, prevAtomIndex, bondOrder, bonds, rings);
       }
 
-      state = nextState
-      continue
+      state = nextState;
+      continue;
     }
 
     // Handle nested Branch tokens - recursively process them
     if (content.includes('Branch') || content.includes('ch')) {
-      const branchInfo = processBranchSymbol(token)
+      const branchInfo = processBranchSymbol(token);
       if (!branchInfo) {
-        throw new Error(`Invalid branch token in branch: ${token}`)
+        throw new Error(`Invalid branch token in branch: ${token}`);
       }
       if (state <= 1) {
-        throw new Error(`Branch ${token} at invalid state ${state} inside branch`)
+        throw new Error(`Branch ${token} at invalid state ${state} inside branch`);
       }
 
-      const { order: branchOrder, L } = branchInfo
-      const [branchInitState, nextState] = nextBranchState(branchOrder, state)
+      const { order: branchOrder, L } = branchInfo;
+      const [branchInitState, nextState] = nextBranchState(branchOrder, state);
 
-      consumed++
-      derived++ // Branch counts toward derive limit
+      consumed++;
+      derived++; // Branch counts toward derive limit
 
       if (consumed >= tokens.length - startIndex) {
-        state = nextState
-        break
+        state = nextState;
+        break;
       }
 
       // Read Q index
-      const Q = readIndexFromTokens(tokens, startIndex + consumed, L)
-      consumed += Q.consumed
-      derived += Q.consumed // Q index tokens count
+      const Q = readIndexFromTokens(tokens, startIndex + consumed, L);
+      consumed += Q.consumed;
+      derived += Q.consumed; // Q index tokens count
 
       // Recursively derive nested branch
       const nestedResult = deriveBranch(
@@ -484,133 +480,133 @@ export function deriveBranch(tokens, startIndex, maxDerive, initState, rootAtom,
         prevAtomIndex,
         atoms,
         bonds,
-        rings
-      )
-      consumed += nestedResult.consumed
-      derived += nestedResult.derived
+        rings,
+      );
+      consumed += nestedResult.consumed;
+      derived += nestedResult.derived;
 
-      state = nextState
-      continue
+      state = nextState;
+      continue;
     }
 
-    let atomInfo
+    let atomInfo;
     try {
-      atomInfo = parseAtomSymbol(content)
+      atomInfo = parseAtomSymbol(content);
     } catch (error) {
-      throw new Error(`Invalid branch atom [${content}]: ${error.message}`)
+      throw new Error(`Invalid branch atom [${content}]: ${error.message}`);
     }
 
     if (!atomInfo) {
-      consumed++
-      continue
+      consumed++;
+      continue;
     }
 
-    const { element, bondOrder: requestedBond, stereo } = atomInfo
-    const capacity = getBondingCapacity(element)
-    const [actualBond, nextState] = nextAtomState(requestedBond, capacity, state)
+    const { element, bondOrder: requestedBond, stereo } = atomInfo;
+    const capacity = getBondingCapacity(element);
+    const [actualBond, nextState] = nextAtomState(requestedBond, capacity, state);
 
     // Add atom
-    const atomIndex = atoms.length
-    atoms.push({ element, capacity, stereo })
+    const atomIndex = atoms.length;
+    atoms.push({ element, capacity, stereo });
 
     // Add bond
     if (actualBond > 0 && prevAtomIndex !== null) {
       bonds.push({
         from: prevAtomIndex,
         to: atomIndex,
-        order: actualBond
-      })
+        order: actualBond,
+      });
     }
 
     // Update state
-    state = nextState
-    prevAtomIndex = atomIndex
-    derived++
-    consumed++
+    state = nextState;
+    prevAtomIndex = atomIndex;
+    derived++;
+    consumed++;
   }
 
-  return { consumed, derived }
+  return { consumed, derived };
 }
 
 /**
  * Parses an atom symbol and extracts element, bond order, and stereo
  */
 export function parseAtomSymbol(content) {
-  let bondOrder = 1
-  let element = content
-  let stereo = null
+  let bondOrder = 1;
+  let element = content;
+  let stereo = null;
 
   if (content.startsWith('=')) {
-    bondOrder = 2
-    element = content.slice(1)
+    bondOrder = 2;
+    element = content.slice(1);
   } else if (content.startsWith('#')) {
-    bondOrder = 3
-    element = content.slice(1)
+    bondOrder = 3;
+    element = content.slice(1);
   } else if (content.startsWith('/') || content.startsWith('\\')) {
-    element = content.slice(1)
+    element = content.slice(1);
   }
 
   // Check for stereo notation: C@, C@@, C@H, etc.
   if (element.includes('@')) {
-    stereo = element
+    stereo = element;
     // Extract base element (everything before @)
-    const match = element.match(/^([A-Z][a-z]?)/)
+    const match = element.match(/^([A-Z][a-z]?)/);
     if (match) {
-      element = match[1]
+      element = match[1];
     }
   }
 
   // Check if it's a valid element
   const validElements = ['C', 'N', 'O', 'S', 'P', 'F', 'Cl', 'Br', 'I', 'B', 'H',
-                         'Si', 'As', 'Se', 'Te', 'Al', 'Ga', 'Ge', 'Sn', 'Pb',
-                         'Li', 'Na', 'K', 'Mg', 'Ca', 'Zn', 'Fe', 'Cu', 'Ni', 'Co',
-                         'Mn', 'Cr', 'V', 'Ti', 'Sc']
+    'Si', 'As', 'Se', 'Te', 'Al', 'Ga', 'Ge', 'Sn', 'Pb',
+    'Li', 'Na', 'K', 'Mg', 'Ca', 'Zn', 'Fe', 'Cu', 'Ni', 'Co',
+    'Mn', 'Cr', 'V', 'Ti', 'Sc'];
   if (!validElements.includes(element)) {
-    return null
+    return null;
   }
 
-  return { element, bondOrder, stereo }
+  return { element, bondOrder, stereo };
 }
 
 /**
  * Assigns ring numbers to ring closures
  */
 export function assignRingNumbers(rings) {
-  const ringNumbers = new Map()
-  let nextRingNum = 1
+  const ringNumbers = new Map();
+  let nextRingNum = 1;
 
   for (const ring of rings) {
     if (!ringNumbers.has(`${ring.from}-${ring.to}`)) {
-      ringNumbers.set(`${ring.from}-${ring.to}`, nextRingNum)
-      ringNumbers.set(`${ring.to}-${ring.from}`, nextRingNum)
-      nextRingNum++
+      ringNumbers.set(`${ring.from}-${ring.to}`, nextRingNum);
+      ringNumbers.set(`${ring.to}-${ring.from}`, nextRingNum);
+      nextRingNum++;
     }
   }
 
-  return ringNumbers
+  return ringNumbers;
 }
 
 /**
  * Builds adjacency list from bonds
  */
 export function buildAdjacencyList(atoms, bonds) {
-  const adj = new Map()
+  const adj = new Map();
   for (let i = 0; i < atoms.length; i++) {
-    adj.set(i, [])
+    adj.set(i, []);
   }
   for (const bond of bonds) {
-    adj.get(bond.from).push({ to: bond.to, order: bond.order })
-    adj.get(bond.to).push({ to: bond.from, order: bond.order })
+    adj.get(bond.from).push({ to: bond.to, order: bond.order });
+    adj.get(bond.to).push({ to: bond.from, order: bond.order });
   }
-  return adj
+  return adj;
 }
 
 /**
  * Writes bond symbol to SMILES array
  */
 export function writeBondSymbol(bondOrder, smiles) {
-  if (bondOrder === 2) smiles.push('=')
-  if (bondOrder === 3) smiles.push('#')
+  if (bondOrder === 2) smiles.push('=');
+  if (bondOrder === 3) smiles.push('#');
 }
 
 /**
@@ -618,26 +614,26 @@ export function writeBondSymbol(bondOrder, smiles) {
  */
 export function writeRingClosures(atomIndex, rings, ringNumbers, visited, smiles) {
   for (const ring of rings) {
-    const isFrom = ring.from === atomIndex
-    const isTo = ring.to === atomIndex
+    const isFrom = ring.from === atomIndex;
+    const isTo = ring.to === atomIndex;
 
     if (isFrom && visited.has(ring.to)) {
       // Closing ring: we've visited the other end
-      const ringNum = ringNumbers.get(`${atomIndex}-${ring.to}`)
-      writeBondSymbol(ring.order, smiles)
-      smiles.push(ringNum.toString())
+      const ringNum = ringNumbers.get(`${atomIndex}-${ring.to}`);
+      writeBondSymbol(ring.order, smiles);
+      smiles.push(ringNum.toString());
     } else if (isTo && visited.has(ring.from)) {
       // Closing ring (other direction)
-      const ringNum = ringNumbers.get(`${ring.from}-${atomIndex}`)
-      writeBondSymbol(ring.order, smiles)
-      smiles.push(ringNum.toString())
+      const ringNum = ringNumbers.get(`${ring.from}-${atomIndex}`);
+      writeBondSymbol(ring.order, smiles);
+      smiles.push(ringNum.toString());
     } else if ((isFrom && !visited.has(ring.to)) || (isTo && !visited.has(ring.from))) {
       // Opening ring: we haven't visited the other end yet
-      const ringNum = isFrom ?
-        ringNumbers.get(`${atomIndex}-${ring.to}`) :
-        ringNumbers.get(`${ring.from}-${atomIndex}`)
-      writeBondSymbol(ring.order, smiles)
-      smiles.push(ringNum.toString())
+      const ringNum = isFrom
+        ? ringNumbers.get(`${atomIndex}-${ring.to}`)
+        : ringNumbers.get(`${ring.from}-${atomIndex}`);
+      writeBondSymbol(ring.order, smiles);
+      smiles.push(ringNum.toString());
     }
   }
 }
@@ -647,9 +643,9 @@ export function writeRingClosures(atomIndex, rings, ringNumbers, visited, smiles
  */
 export function writeAtomSymbol(atom, smiles) {
   if (atom.stereo) {
-    smiles.push(`[${atom.stereo}]`)
+    smiles.push(`[${atom.stereo}]`);
   } else {
-    smiles.push(atom.element)
+    smiles.push(atom.element);
   }
 }
 
@@ -657,51 +653,51 @@ export function writeAtomSymbol(atom, smiles) {
  * Builds SMILES string from atom/bond/ring structure
  */
 function buildSmiles(atoms, bonds, rings) {
-  if (atoms.length === 0) return ''
+  if (atoms.length === 0) return '';
 
-  const smiles = []
-  const visited = new Set()
-  const ringNumbers = assignRingNumbers(rings)
-  const adj = buildAdjacencyList(atoms, bonds)
+  const smiles = [];
+  const visited = new Set();
+  const ringNumbers = assignRingNumbers(rings);
+  const adj = buildAdjacencyList(atoms, bonds);
 
   // DFS to build SMILES
   function dfs(atomIndex, parentIndex = null) {
-    if (visited.has(atomIndex)) return
+    if (visited.has(atomIndex)) return;
 
-    visited.add(atomIndex)
-    const atom = atoms[atomIndex]
+    visited.add(atomIndex);
+    const atom = atoms[atomIndex];
 
     // Write atom (with stereo if present)
-    writeAtomSymbol(atom, smiles)
+    writeAtomSymbol(atom, smiles);
 
     // Write ring closures for this atom
-    writeRingClosures(atomIndex, rings, ringNumbers, visited, smiles)
+    writeRingClosures(atomIndex, rings, ringNumbers, visited, smiles);
 
     // Visit neighbors
-    const neighbors = adj.get(atomIndex) || []
-    const unvisited = neighbors.filter(n => !visited.has(n.to) && n.to !== parentIndex)
+    const neighbors = adj.get(atomIndex) || [];
+    const unvisited = neighbors.filter((n) => !visited.has(n.to) && n.to !== parentIndex);
 
     for (let i = 0; i < unvisited.length; i++) {
-      const neighbor = unvisited[i]
+      const neighbor = unvisited[i];
 
       // Branch notation for multiple neighbors
       // Last branch (continuation) gets no parentheses, earlier branches do
       if (i < unvisited.length - 1) {
-        smiles.push('(')
+        smiles.push('(');
       }
 
       // Bond order
-      writeBondSymbol(neighbor.order, smiles)
+      writeBondSymbol(neighbor.order, smiles);
 
-      dfs(neighbor.to, atomIndex)
+      dfs(neighbor.to, atomIndex);
 
       if (i < unvisited.length - 1) {
-        smiles.push(')')
+        smiles.push(')');
       }
     }
   }
 
-  dfs(0)
+  dfs(0);
 
-  return smiles.join('')
+  return smiles.join('');
 }
